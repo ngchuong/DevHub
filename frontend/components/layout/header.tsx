@@ -27,6 +27,7 @@ export function Header() {
   const loadUser = async () => {
     try {
       const user = await apiClient.getCurrentUser();
+      console.log(user)
       setCurrentUser(user);
     } catch {
       setCurrentUser(null);

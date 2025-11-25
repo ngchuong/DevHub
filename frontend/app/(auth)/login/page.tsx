@@ -66,8 +66,9 @@ export default function LoginPage() {
   };
 
   const handleOAuth = (provider: "github" | "google") => {
-    // TODO: Implement OAuth flow
-    setError(`${provider.charAt(0).toUpperCase() + provider.slice(1)} OAuth is not yet implemented`);
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+    // Redirect to backend OAuth endpoint
+    window.location.href = `${API_BASE_URL}/auth/${provider}`;
   };
 
   return (

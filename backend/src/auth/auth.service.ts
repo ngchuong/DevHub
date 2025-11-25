@@ -25,6 +25,11 @@ export class AuthService {
       return null;
     }
 
+    // OAuth users don't have passwords
+    if (!user.password) {
+      return null;
+    }
+
     // Verify password
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
@@ -70,6 +75,7 @@ export class AuthService {
         username: registerDto.username,
         email: registerDto.email,
         password: hashedPassword,
+        provider: 'local',
         bio: registerDto.bio,
         location: registerDto.location,
       },
@@ -110,5 +116,139 @@ export class AuthService {
     });
 
     return user ? new UserResponseDto(user) : null;
+  }
+
+  async validateOAuthUser(oauthUser: {
+    provider: string;
+    providerId: string;
+    email: string;
+    username: string;
+    firstName?: string;
+    lastName?: string;
+    avatarUrl?: string;
+    githubUrl?: string;
+    accessToken?: string;
+  }) {
+    // Try to find existing user by provider and providerId
+    let user = await this.prisma.user.findFirst({
+      where: {
+        provider: oauthUser.provider,
+        providerId: oauthUser.providerId,
+      },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        avatarUrl: true,
+        bio: true,
+        location: true,
+        githubUrl: true,
+        linkedinUrl: true,
+        websiteUrl: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (user) {
+      // Update avatar if it's different
+      if (oauthUser.avatarUrl && user.avatarUrl !== oauthUser.avatarUrl) {
+        user = await this.prisma.user.update({
+          where: { id: user.id },
+          data: { avatarUrl: oauthUser.avatarUrl },
+          select: {
+            id: true,
+            username: true,
+            email: true,
+            avatarUrl: true,
+            bio: true,
+            location: true,
+            githubUrl: true,
+            linkedinUrl: true,
+            websiteUrl: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        });
+      }
+      return user;
+    }
+
+    // Try to find user by email (might be existing user linking OAuth)
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: oauthUser.email },
+    });
+
+    if (existingUser) {
+      // Link OAuth account to existing user
+      user = await this.prisma.user.update({
+        where: { id: existingUser.id },
+        data: {
+          provider: oauthUser.provider,
+          providerId: oauthUser.providerId,
+          avatarUrl: oauthUser.avatarUrl || existingUser.avatarUrl,
+          githubUrl: oauthUser.githubUrl || existingUser.githubUrl,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          avatarUrl: true,
+          bio: true,
+          location: true,
+          githubUrl: true,
+          linkedinUrl: true,
+          websiteUrl: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+      return user;
+    }
+
+    // Generate unique username if it already exists
+    let username = oauthUser.username;
+    let usernameExists = await this.prisma.user.findUnique({
+      where: { username },
+    });
+
+    let counter = 1;
+    while (usernameExists) {
+      username = `${oauthUser.username}_${counter}`;
+      usernameExists = await this.prisma.user.findUnique({
+        where: { username },
+      });
+      counter++;
+    }
+
+    // Create new user
+    user = await this.prisma.user.create({
+      data: {
+        username,
+        email: oauthUser.email,
+        provider: oauthUser.provider,
+        providerId: oauthUser.providerId,
+        avatarUrl: oauthUser.avatarUrl,
+        githubUrl: oauthUser.githubUrl,
+        bio: oauthUser.firstName && oauthUser.lastName
+          ? `${oauthUser.firstName} ${oauthUser.lastName}`
+          : null,
+      },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        avatarUrl: true,
+        bio: true,
+        location: true,
+        githubUrl: true,
+        linkedinUrl: true,
+        websiteUrl: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return user;
   }
 }

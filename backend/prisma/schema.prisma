@@ -11,7 +11,9 @@ model User {
   id          String     @id @default(cuid())
   username    String     @unique
   email       String     @unique
-  password    String
+  password    String? // Optional for OAuth users
+  provider    String? // 'local', 'google', 'github'
+  providerId  String? // OAuth provider user ID
   avatarUrl   String?
   bio         String?
   location    String?
@@ -25,6 +27,8 @@ model User {
   following   Follow[]   @relation("following")
   followers   Follow[]   @relation("followers")
   projects    Project[]
+
+  @@index([provider, providerId])
 }
 
 model Project {

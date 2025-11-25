@@ -1,4 +1,6 @@
-# version: "3.8"
+# Development docker-compose
+# Usage: docker-compose up -d (or docker-compose -f docker-compose.yml up -d)
+version: "3.8"
 services:
   postgres:
     image: postgres:17
@@ -56,6 +58,7 @@ services:
   frontend:
     build:
       context: ./frontend
+      dockerfile: Dockerfile.dev
     container_name: devhub_frontend
     restart: unless-stopped
     depends_on:
@@ -63,7 +66,12 @@ services:
     ports:
       - "3001:3000"
     environment:
-      - NODE_ENV=production
+      - NODE_ENV=development
       - NEXT_TELEMETRY_DISABLED=1
+      - NEXT_PUBLIC_API_URL=http://localhost:3000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
 volumes:
   postgres_data:
