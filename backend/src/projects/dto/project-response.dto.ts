@@ -8,6 +8,7 @@ export class ProjectResponseDto {
   githubUrl: string | null;
   demoUrl: string | null;
   techStack: string[];
+  viewCount: number;
   createdAt: Date;
   updatedAt: Date;
   authorId: string;
@@ -25,6 +26,7 @@ export class ProjectResponseDto {
     this.githubUrl = project.githubUrl;
     this.demoUrl = project.demoUrl;
     this.techStack = project.techStack;
+    this.viewCount = project.viewCount ?? 0;
     this.createdAt = project.createdAt;
     this.updatedAt = project.updatedAt;
     this.authorId = project.authorId;

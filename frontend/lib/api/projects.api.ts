@@ -14,6 +14,14 @@ export class ProjectsApi extends BaseApiClient {
     return this.request<Project>(`/posts/${id}`);
   }
 
+  async incrementProjectView(
+    projectId: string
+  ): Promise<{ viewCount: number }> {
+    return this.request<{ viewCount: number }>(`/posts/${projectId}/view`, {
+      method: "POST",
+    });
+  }
+
   // User's own projects CRUD (auth required)
   async getMyProjects(): Promise<Project[]> {
     return this.request<Project[]>("/projects");

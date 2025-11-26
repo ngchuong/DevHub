@@ -99,6 +99,31 @@ export class ProjectsService {
     return new ProjectResponseDto(project);
   }
 
+  async incrementViewCount(id: string): Promise<number> {
+    const existingProject = await this.prisma.project.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    if (!existingProject) {
+      throw new NotFoundException(`Project with ID ${id} not found`);
+    }
+
+    const project = (await this.prisma.project.update({
+      where: { id },
+      data: {
+        viewCount: {
+          increment: 1,
+        },
+      },
+      select: {
+        viewCount: true,
+      },
+    })) as { viewCount: number };
+
+    return project.viewCount;
+  }
+
   async findOne(userId: string, id: string): Promise<ProjectResponseDto> {
     const project = await this.prisma.project.findUnique({
       where: { id },

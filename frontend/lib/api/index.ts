@@ -35,6 +35,9 @@ class ApiClient extends BaseApiClient {
   // Public Projects methods
   getProjects!: () => ReturnType<ProjectsApi["getProjects"]>;
   getProject!: (id: string) => ReturnType<ProjectsApi["getProject"]>;
+  incrementProjectView!: (
+    id: string
+  ) => ReturnType<ProjectsApi["incrementProjectView"]>;
 
   // User's Projects methods
   getMyProjects!: () => ReturnType<ProjectsApi["getMyProjects"]>;
@@ -80,6 +83,9 @@ class ApiClient extends BaseApiClient {
 
     this.getProjects = this.projects.getProjects.bind(this.projects);
     this.getProject = this.projects.getProject.bind(this.projects);
+    this.incrementProjectView = this.projects.incrementProjectView.bind(
+      this.projects
+    );
 
     this.getMyProjects = this.projects.getMyProjects.bind(this.projects);
     this.getMyProject = this.projects.getMyProject.bind(this.projects);

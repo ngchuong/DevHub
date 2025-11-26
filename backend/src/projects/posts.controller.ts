@@ -3,6 +3,9 @@ import {
   Get,
   Param,
   NotFoundException,
+  Post,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { ProjectResponseDto } from './dto/project-response.dto';
@@ -28,6 +31,15 @@ export class PostsController {
       }
       throw new NotFoundException(`Project with ID ${id} not found`);
     }
+  }
+
+  @Post(':id/view')
+  @HttpCode(HttpStatus.OK)
+  async incrementView(
+    @Param('id') id: string,
+  ): Promise<{ viewCount: number }> {
+    const viewCount = await this.projectsService.incrementViewCount(id);
+    return { viewCount };
   }
 }
 

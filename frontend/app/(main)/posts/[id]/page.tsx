@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { apiClient, type Project, type Comment, type User } from "@/lib/api";
 import { ProjectDetails } from "@/components/projects/project-details";
@@ -17,10 +17,31 @@ export default function PostDetailPage() {
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const viewedProjectRef = useRef<string | null>(null);
 
     useEffect(() => {
         loadData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [projectId]);
+
+    useEffect(() => {
+        if (!projectId) {
+            return;
+        }
+        if (viewedProjectRef.current === projectId) {
+            return;
+        }
+        viewedProjectRef.current = projectId;
+        apiClient
+            .incrementProjectView(projectId)
+            .then(({ viewCount }) => {
+                setProject((prev) =>
+                    prev ? { ...prev, viewCount: viewCount ?? prev.viewCount ?? 0 } : prev
+                );
+            })
+            .catch(() => {
+                // Ignore view tracking errors
+            });
     }, [projectId]);
 
     useEffect(() => {

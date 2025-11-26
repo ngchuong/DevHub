@@ -29,7 +29,8 @@ export function TrendingPosts({ projects }: TrendingPostsProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         {trending.map((project, index) => {
-          const score = (project._count?.bookmarks || 0) + (project._count?.comments || 0);
+          const commentCount = project._count?.comments || 0;
+          const viewCount = project.viewCount ?? 0;
           return (
             <Link
               key={project.id}
@@ -55,10 +56,48 @@ export function TrendingPosts({ projects }: TrendingPostsProps) {
                   <h4 className="text-sm font-semibold line-clamp-2 group-hover:text-primary transition-colors">
                     {project.title}
                   </h4>
-                  <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                    <span>{project.author?.username}</span>
-                    <span>•</span>
-                    <span>{score} interactions</span>
+                  <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground min-w-0">
+                    <span className="truncate">{project.author?.username}</span>
+                  </div>
+                  <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                        />
+                      </svg>
+                      {commentCount}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.065 7-9.542 7s-8.268-2.943-9.542-7z"
+                        />
+                      </svg>
+                      {viewCount}
+                    </span>
                   </div>
                 </div>
               </div>

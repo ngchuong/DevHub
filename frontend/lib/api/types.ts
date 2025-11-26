@@ -41,6 +41,7 @@ export interface Project {
   githubUrl: string | null;
   demoUrl: string | null;
   techStack: string[];
+  viewCount: number;
   createdAt: string;
   updatedAt: string;
   authorId: string;
