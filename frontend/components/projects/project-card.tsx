@@ -18,6 +18,9 @@ interface ProjectCardProps {
 export function ProjectCard({ project, isAuthenticated }: ProjectCardProps) {
   const router = useRouter();
   const [isBookmarked, setIsBookmarked] = useState(false);
+  const commentCount =
+    project._count?.comments ??
+    (Array.isArray(project.comments) ? project.comments.length : 0);
 
   const handleViewProject = () => {
     router.push(`/posts/${project.id}`);
@@ -94,8 +97,7 @@ export function ProjectCard({ project, isAuthenticated }: ProjectCardProps) {
         />
         <CommentButton
           projectId={project.id}
-          commentCount={project._count?.comments || 0}
-          disabled={!isAuthenticated}
+          commentCount={commentCount}
         />
       </CardFooter>
     </Card>

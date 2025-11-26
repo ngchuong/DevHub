@@ -74,7 +74,24 @@ export default function PostDetailPage() {
     };
 
     const handleCommentAdded = (newComment: Comment) => {
-        setComments([...comments, newComment]);
+        setComments((prev) => [...prev, newComment]);
+        setProject((prev) => {
+            if (!prev) {
+                return prev;
+            }
+            const currentCount =
+                prev._count?.comments ??
+                (Array.isArray(prev.comments) ? prev.comments.length : 0);
+
+            return {
+                ...prev,
+                _count: {
+                    ...prev._count,
+                    comments: currentCount + 1,
+                    bookmarks: prev._count?.bookmarks ?? 0,
+                },
+            };
+        });
     };
 
     if (isLoading) {

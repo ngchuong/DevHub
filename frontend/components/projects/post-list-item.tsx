@@ -18,6 +18,9 @@ interface PostListItemProps {
 export function PostListItem({ project, isAuthenticated }: PostListItemProps) {
   const router = useRouter();
   const [isBookmarked, setIsBookmarked] = useState(false);
+  const commentCount =
+    project._count?.comments ??
+    (Array.isArray(project.comments) ? project.comments.length : 0);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -59,7 +62,7 @@ export function PostListItem({ project, isAuthenticated }: PostListItemProps) {
     <Card className="overflow-hidden hover:shadow-md transition-shadow">
       <div className="flex flex-col md:flex-row">
         {project.thumbnailUrl && (
-          <div className="relative w-full md:w-64 h-48 md:h-auto bg-muted flex-shrink-0">
+          <div className="relative w-full md:w-64 h-48 md:h-auto bg-muted shrink-0">
             <Image
               src={project.thumbnailUrl}
               alt={project.title}
@@ -113,8 +116,7 @@ export function PostListItem({ project, isAuthenticated }: PostListItemProps) {
                   />
                   <CommentButton
                     projectId={project.id}
-                    commentCount={project._count?.comments || 0}
-                    disabled={!isAuthenticated}
+                    commentCount={commentCount}
                   />
                   <Button
                     variant="outline"
