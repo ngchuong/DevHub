@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import * as Avatar from "@radix-ui/react-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiClient, type User } from "@/lib/api";
@@ -14,6 +16,7 @@ export function Header() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   useEffect(() => {
     loadUser();
@@ -40,10 +43,20 @@ export function Header() {
     try {
       await apiClient.logout();
       setCurrentUser(null);
+      setIsDropdownOpen(false);
       router.refresh();
     } catch (error) {
       console.error("Logout failed:", error);
     }
+  };
+
+  const getInitials = (username: string) => {
+    return username
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -131,14 +144,76 @@ export function Header() {
             {isLoading ? (
               <div className="w-20 h-9 bg-muted animate-pulse rounded-md" />
             ) : currentUser ? (
-              <div className="flex items-center gap-4">
-                <span className="text-sm text-muted-foreground hidden sm:inline">
-                  {currentUser.username}
-                </span>
-                <Button variant="outline" onClick={handleLogout}>
-                  Logout
-                </Button>
-              </div>
+              <DropdownMenu.Root open={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
+                <DropdownMenu.Trigger asChild>
+                  <button className="flex items-center gap-2 hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-md p-1">
+                    <Avatar.Root className="inline-flex items-center justify-center align-middle overflow-hidden select-none w-9 h-9 rounded-full bg-primary/10">
+                      <Avatar.Image
+                        src={currentUser.avatarUrl || undefined}
+                        alt={currentUser.username}
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                      <Avatar.Fallback className="w-full h-full flex items-center justify-center bg-primary text-primary-foreground text-sm font-medium">
+                        {getInitials(currentUser.username)}
+                      </Avatar.Fallback>
+                    </Avatar.Root>
+                    <span className="text-sm font-medium hidden sm:inline">
+                      {currentUser.username}
+                    </span>
+                  </button>
+                </DropdownMenu.Trigger>
+
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content
+                    className="min-w-[180px] bg-popover border border-border rounded-md shadow-lg p-1 z-50"
+                    sideOffset={5}
+                    align="end"
+                  >
+                    <DropdownMenu.Item
+                      className="flex items-center gap-2 px-3 py-2 text-sm rounded-sm cursor-pointer outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                      onSelect={() => {
+                        // TODO: Navigate to user profile page
+                        setIsDropdownOpen(false);
+                      }}
+                    >
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                        />
+                      </svg>
+                      View Info
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Separator className="h-px bg-border my-1" />
+                    <DropdownMenu.Item
+                      className="flex items-center gap-2 px-3 py-2 text-sm rounded-sm cursor-pointer outline-none hover:bg-accent hover:text-destructive focus:bg-accent focus:text-destructive text-destructive"
+                      onSelect={handleLogout}
+                    >
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                        />
+                      </svg>
+                      Logout
+                    </DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
             ) : (
               <Button onClick={() => router.push("/login")}>Login</Button>
             )}
