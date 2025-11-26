@@ -8,7 +8,6 @@ export interface PaginationMetaDto {
   hasNextPage: boolean;
   hasPreviousPage: boolean;
 }
-
 export class PaginatedProjectsResponseDto {
   data: ProjectResponseDto[];
   meta: PaginationMetaDto;
@@ -32,5 +31,3 @@ export class PaginatedProjectsResponseDto {
     };
   }
 }
-
-

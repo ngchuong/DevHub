@@ -95,10 +95,23 @@ export interface Bookmark {
   projectId: string;
 }
 
+// User Profile
+export interface UpdateUserProfileDto {
+  username?: string;
+  email?: string;
+  avatarUrl?: string;
+  bio?: string;
+  location?: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
+  websiteUrl?: string;
+}
+
 // Pagination
 export interface ProjectsQueryParams {
   currentPage?: number;
   itemsPerPage?: number;
+  search?: string;
 }
 
 export interface PaginationMeta {

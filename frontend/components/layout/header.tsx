@@ -218,7 +218,7 @@ export function Header() {
                       <DropdownMenu.Item
                         className="flex items-center gap-2 px-3 py-2 text-sm rounded-sm cursor-pointer outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
                         onSelect={() => {
-                          // TODO: Navigate to user profile page
+                          router.push("/account");
                           setIsDropdownOpen(false);
                         }}
                       >

@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ProjectsQueryDto {
@@ -14,6 +14,10 @@ export class ProjectsQueryDto {
   @Min(1)
   @Max(100)
   itemsPerPage?: number;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
 }
 
 

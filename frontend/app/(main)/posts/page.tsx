@@ -11,7 +11,8 @@ export default function PostsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const searchParamsString = searchParams.toString();
-  const searchQuery = searchParams.get("q") || "";
+  const rawSearchQuery = searchParams.get("q") || "";
+  const searchQuery = rawSearchQuery.trim();
   const currentPage = useMemo(() => {
     const pageValue = Number(searchParams.get("page"));
     return Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
@@ -49,6 +50,7 @@ export default function PostsPage() {
       const response = await apiClient.getProjects({
         currentPage,
         itemsPerPage: ITEMS_PER_PAGE,
+        search: searchQuery || undefined,
       });
 
       if (response.meta.totalPages > 0 && currentPage > response.meta.totalPages) {
@@ -74,11 +76,14 @@ export default function PostsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, updatePageInUrl]);
+  }, [currentPage, updatePageInUrl, searchQuery]);
+  // include searchQuery in deps
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const totalResults = pagination?.totalItems ?? projects.length;
 
   const handlePageChange = (page: number) => {
     if (page === currentPage || page < 1 || (pagination && page > pagination.totalPages)) {
@@ -129,9 +134,11 @@ export default function PostsPage() {
         {searchQuery && (
           <div className="mb-4 flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {filteredProjects.length === 0
-                ? "No projects found"
-                : `Found ${filteredProjects.length} project${filteredProjects.length !== 1 ? "s" : ""} for "${searchQuery}"`}
+              {totalResults === 0
+                ? `No projects found for "${searchQuery}".`
+                : `Found ${totalResults} project${
+                    totalResults !== 1 ? "s" : ""
+                  } for "${searchQuery}".`}
             </p>
           </div>
         )}
@@ -142,21 +149,14 @@ export default function PostsPage() {
             {projects.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">
-                  No projects found. Check back later!
-                </p>
-              </div>
-            ) : filteredProjects.length === 0 && searchQuery ? (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground mb-2">
-                  No projects found matching &quot;{searchQuery}&quot;
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Try a different search term
+                  {searchQuery
+                    ? `No projects found for "${searchQuery}". Try a different search term.`
+                    : "No projects found. Check back later!"}
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredProjects.map((project) => (
+                {projects.map((project) => (
                   <PostListItem
                     key={project.id}
                     project={project}

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UserResponseDto } from './dto/user-response.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 import { PaginatedResponseDto } from './dto/paginated-response.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UsersService {
@@ -74,5 +75,14 @@ export class UsersService {
     });
 
     return user ? new UserResponseDto(user) : null;
+  }
+
+  async update(userId: string, updateUserDto: UpdateUserDto): Promise<UserResponseDto> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: updateUserDto,
+    });
+
+    return new UserResponseDto(user);
   }
 }

@@ -2,6 +2,7 @@ import { AuthApi } from "./auth.api";
 import { ProjectsApi } from "./projects.api";
 import { CommentsApi } from "./comments.api";
 import { BookmarksApi } from "./bookmarks.api";
+import { UsersApi } from "./users.api";
 import { BaseApiClient } from "./base";
 
 // Export all types
@@ -15,6 +16,7 @@ class ApiClient extends BaseApiClient {
   projects: ProjectsApi;
   comments: CommentsApi;
   bookmarks: BookmarksApi;
+  users: UsersApi;
 
   // Convenience methods for backward compatibility
   // Auth methods
@@ -46,6 +48,10 @@ class ApiClient extends BaseApiClient {
     params?: Parameters<ProjectsApi["getMyProjects"]>[0]
   ) => ReturnType<ProjectsApi["getMyProjects"]>;
   getMyProject!: (id: string) => ReturnType<ProjectsApi["getMyProject"]>;
+  getMyProfile!: () => ReturnType<UsersApi["getProfile"]>;
+  updateMyProfile!: (
+    dto: Parameters<UsersApi["updateProfile"]>[0]
+  ) => ReturnType<UsersApi["updateProfile"]>;
   createProject!: (
     dto: Parameters<ProjectsApi["createProject"]>[0]
   ) => ReturnType<ProjectsApi["createProject"]>;
@@ -78,6 +84,7 @@ class ApiClient extends BaseApiClient {
     this.projects = new ProjectsApi(baseUrl);
     this.comments = new CommentsApi(baseUrl);
     this.bookmarks = new BookmarksApi(baseUrl);
+    this.users = new UsersApi(baseUrl);
 
     // Initialize convenience methods after instance properties
     this.login = this.auth.login.bind(this.auth);
@@ -105,6 +112,9 @@ class ApiClient extends BaseApiClient {
     this.toggleBookmark = this.bookmarks.toggleBookmark.bind(this.bookmarks);
     this.getBookmarks = this.bookmarks.getBookmarks.bind(this.bookmarks);
     this.isBookmarked = this.bookmarks.isBookmarked.bind(this.bookmarks);
+
+    this.getMyProfile = this.users.getProfile.bind(this.users);
+    this.updateMyProfile = this.users.updateProfile.bind(this.users);
   }
 }
 

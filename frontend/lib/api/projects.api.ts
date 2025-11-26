@@ -26,6 +26,10 @@ export class ProjectsApi extends BaseApiClient {
       searchParams.set("itemsPerPage", params.itemsPerPage.toString());
     }
 
+    if (params.search && params.search.trim()) {
+      searchParams.set("search", params.search.trim());
+    }
+
     const queryString = searchParams.toString();
     return queryString ? `?${queryString}` : "";
   }

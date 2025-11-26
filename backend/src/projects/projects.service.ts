@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -26,6 +27,44 @@ export class ProjectsService {
     const skip = (currentPage - 1) * itemsPerPage;
 
     return { itemsPerPage, currentPage, skip };
+  }
+
+  private buildSearchFilter(search?: string): Prisma.ProjectWhereInput {
+    if (!search?.trim()) {
+      return {};
+    }
+
+    const query = search.trim();
+
+    return {
+      OR: [
+        {
+          title: {
+            contains: query,
+            mode: 'insensitive',
+          },
+        },
+        {
+          description: {
+            contains: query,
+            mode: 'insensitive',
+          },
+        },
+        {
+          author: {
+            username: {
+              contains: query,
+              mode: 'insensitive',
+            },
+          },
+        },
+        {
+          techStack: {
+            has: query,
+          },
+        },
+      ],
+    };
   }
 
   async create(
@@ -57,12 +96,16 @@ export class ProjectsService {
     query?: ProjectsQueryDto,
   ): Promise<PaginatedProjectsResponseDto> {
     const { itemsPerPage, currentPage, skip } = this.resolvePagination(query);
+    const searchFilter = this.buildSearchFilter(query?.search);
+
+    const where: Prisma.ProjectWhereInput = {
+      authorId: userId,
+      ...searchFilter,
+    };
 
     const [projects, totalItems] = await Promise.all([
       this.prisma.project.findMany({
-        where: {
-          authorId: userId,
-        },
+        where,
         skip,
         take: itemsPerPage,
         include: {
@@ -79,9 +122,7 @@ export class ProjectsService {
         },
       }),
       this.prisma.project.count({
-        where: {
-          authorId: userId,
-        },
+        where,
       }),
     ]);
 
@@ -98,9 +139,11 @@ export class ProjectsService {
     query?: ProjectsQueryDto,
   ): Promise<PaginatedProjectsResponseDto> {
     const { itemsPerPage, currentPage, skip } = this.resolvePagination(query);
+    const where = this.buildSearchFilter(query?.search);
 
     const [projects, totalItems] = await Promise.all([
       this.prisma.project.findMany({
+        where,
         skip,
         take: itemsPerPage,
         include: {
@@ -116,7 +159,7 @@ export class ProjectsService {
           createdAt: 'desc',
         },
       }),
-      this.prisma.project.count(),
+      this.prisma.project.count({ where }),
     ]);
 
     return new PaginatedProjectsResponseDto(
