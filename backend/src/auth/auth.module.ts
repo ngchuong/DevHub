@@ -8,12 +8,13 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { GitHubStrategy } from './strategies/github.strategy';
 import { UsersModule } from '../users/users.module';
+import { JWT_SECRET } from './constants/jwt.constants';
 
 @Module({
   imports: [
     PassportModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'devhub-jwt-secret-change-in-production',
+      secret: JWT_SECRET,
       signOptions: { expiresIn: '7d' }, // Token expires in 7 days
     }),
     UsersModule,

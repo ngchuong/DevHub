@@ -10,7 +10,6 @@ import {
   Res,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
@@ -37,7 +36,7 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Request() req) {
+  async login(@Request() req: { user: any }) {
     // User is already authenticated by LocalAuthGuard
     // req.user is set by Passport after successful authentication
     const result = await this.authService.generateTokenForOAuthUser(req.user);
@@ -47,12 +46,13 @@ export class AuthController {
     };
   }
 
-  @UseGuards(AuthenticatedGuard)
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  async logout() {
+  logout() {
     // With JWT, logout is handled client-side by removing the token
     // No server-side session to destroy
+    // Public endpoint so expired tokens can still logout
     return {
       message: 'Logout successful',
     };
@@ -61,7 +61,7 @@ export class AuthController {
   @UseGuards(AuthenticatedGuard)
   @Get('me')
   @HttpCode(HttpStatus.OK)
-  async getCurrentUser(@Request() req): Promise<UserResponseDto> {
+  getCurrentUser(@Request() req: { user: any }): UserResponseDto {
     // req.user is set by AuthenticatedGuard (JWT) from JWT token
     return new UserResponseDto(req.user);
   }
@@ -76,7 +76,10 @@ export class AuthController {
   @Public()
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
-  async googleAuthCallback(@Request() req, @Res() res: Response) {
+  async googleAuthCallback(
+    @Request() req: { user: any },
+    @Res() res: Response,
+  ) {
     // User is authenticated by GoogleAuthGuard
     const result = await this.authService.generateTokenForOAuthUser(req.user);
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
@@ -96,7 +99,10 @@ export class AuthController {
   @Public()
   @Get('github/callback')
   @UseGuards(GitHubAuthGuard)
-  async githubAuthCallback(@Request() req, @Res() res: Response) {
+  async githubAuthCallback(
+    @Request() req: { user: any },
+    @Res() res: Response,
+  ) {
     // User is authenticated by GitHubAuthGuard
     const result = await this.authService.generateTokenForOAuthUser(req.user);
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
