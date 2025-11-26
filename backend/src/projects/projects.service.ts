@@ -7,10 +7,26 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectResponseDto } from './dto/project-response.dto';
+import { ProjectsQueryDto } from './dto/projects-query.dto';
+import { PaginatedProjectsResponseDto } from './dto/paginated-projects-response.dto';
 
 @Injectable()
 export class ProjectsService {
+  private readonly DEFAULT_ITEMS_PER_PAGE = 20;
+  private readonly MAX_ITEMS_PER_PAGE = 50;
+
   constructor(private readonly prisma: PrismaService) {}
+
+  private resolvePagination(query?: ProjectsQueryDto) {
+    const itemsPerPage = Math.min(
+      Math.max(query?.itemsPerPage ?? this.DEFAULT_ITEMS_PER_PAGE, 1),
+      this.MAX_ITEMS_PER_PAGE,
+    );
+    const currentPage = Math.max(query?.currentPage ?? 1, 1);
+    const skip = (currentPage - 1) * itemsPerPage;
+
+    return { itemsPerPage, currentPage, skip };
+  }
 
   async create(
     userId: string,
@@ -36,46 +52,79 @@ export class ProjectsService {
     return new ProjectResponseDto(project);
   }
 
-  async findAll(userId: string): Promise<ProjectResponseDto[]> {
-    const projects = await this.prisma.project.findMany({
-      where: {
-        authorId: userId,
-      },
-      include: {
-        author: true,
-        _count: {
-          select: {
-            comments: true,
-            bookmarks: true,
+  async findAll(
+    userId: string,
+    query?: ProjectsQueryDto,
+  ): Promise<PaginatedProjectsResponseDto> {
+    const { itemsPerPage, currentPage, skip } = this.resolvePagination(query);
+
+    const [projects, totalItems] = await Promise.all([
+      this.prisma.project.findMany({
+        where: {
+          authorId: userId,
+        },
+        skip,
+        take: itemsPerPage,
+        include: {
+          author: true,
+          _count: {
+            select: {
+              comments: true,
+              bookmarks: true,
+            },
           },
         },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+      this.prisma.project.count({
+        where: {
+          authorId: userId,
+        },
+      }),
+    ]);
 
-    return projects.map((project) => new ProjectResponseDto(project));
+    return new PaginatedProjectsResponseDto(
+      projects,
+      totalItems,
+      currentPage,
+      itemsPerPage,
+    );
   }
 
   // Public methods - get all projects without authentication
-  async findAllPublic(): Promise<ProjectResponseDto[]> {
-    const projects = await this.prisma.project.findMany({
-      include: {
-        author: true,
-        _count: {
-          select: {
-            comments: true,
-            bookmarks: true,
+  async findAllPublic(
+    query?: ProjectsQueryDto,
+  ): Promise<PaginatedProjectsResponseDto> {
+    const { itemsPerPage, currentPage, skip } = this.resolvePagination(query);
+
+    const [projects, totalItems] = await Promise.all([
+      this.prisma.project.findMany({
+        skip,
+        take: itemsPerPage,
+        include: {
+          author: true,
+          _count: {
+            select: {
+              comments: true,
+              bookmarks: true,
+            },
           },
         },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+      this.prisma.project.count(),
+    ]);
 
-    return projects.map((project) => new ProjectResponseDto(project));
+    return new PaginatedProjectsResponseDto(
+      projects,
+      totalItems,
+      currentPage,
+      itemsPerPage,
+    );
   }
 
   async findOnePublic(id: string): Promise<ProjectResponseDto> {

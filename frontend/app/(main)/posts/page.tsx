@@ -1,32 +1,63 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PostListItem } from "@/components/projects/post-list-item";
 import { TrendingPosts } from "@/components/projects/trending-posts";
-import { apiClient, type Project, type User } from "@/lib/api";
+import { apiClient, type Project, type User, type PaginationMeta } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 export default function PostsPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const searchParamsString = searchParams.toString();
   const searchQuery = searchParams.get("q") || "";
+  const currentPage = useMemo(() => {
+    const pageValue = Number(searchParams.get("page"));
+    return Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
+  }, [searchParamsString]);
+  const ITEMS_PER_PAGE = 20;
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const updatePageInUrl = useCallback(
+    (page: number) => {
+      const params = new URLSearchParams(searchParamsString);
+      if (page <= 1) {
+        params.delete("page");
+      } else {
+        params.set("page", page.toString());
+      }
+      const queryString = params.toString();
+      router.push(queryString ? `/posts?${queryString}` : "/posts", {
+        scroll: true,
+      });
+    },
+    [router, searchParamsString]
+  );
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
 
       // Load projects (public, no auth required)
-      const projectsData = await apiClient.getProjects();
-      setProjects(projectsData);
+      const response = await apiClient.getProjects({
+        currentPage,
+        itemsPerPage: ITEMS_PER_PAGE,
+      });
+
+      if (response.meta.totalPages > 0 && currentPage > response.meta.totalPages) {
+        updatePageInUrl(response.meta.totalPages);
+        return;
+      }
+
+      setProjects(response.data);
+      setPagination(response.meta);
 
       // Try to get current user (optional)
       try {
@@ -43,6 +74,17 @@ export default function PostsPage() {
     } finally {
       setIsLoading(false);
     }
+  }, [currentPage, updatePageInUrl]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handlePageChange = (page: number) => {
+    if (page === currentPage || page < 1 || (pagination && page > pagination.totalPages)) {
+      return;
+    }
+    updatePageInUrl(page);
   };
 
   // Filter projects based on search query
@@ -121,6 +163,29 @@ export default function PostsPage() {
                     isAuthenticated={!!currentUser}
                   />
                 ))}
+                {pagination && pagination.totalPages > 1 && (
+                  <div className="flex items-center justify-between pt-6 border-t">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={currentPage === 1}
+                      onClick={() => handlePageChange(currentPage - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                      Page {currentPage} of {pagination.totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={pagination.hasNextPage === false}
+                      onClick={() => handlePageChange(currentPage + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </div>

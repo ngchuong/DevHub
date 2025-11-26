@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, useCallback, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { apiClient, type Project, type User } from "@/lib/api";
+import { apiClient, type Project, type User, type PaginationMeta } from "@/lib/api";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
@@ -12,10 +12,18 @@ import Link from "next/link";
 
 export default function MyProjectsPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const searchParamsString = searchParams.toString();
+    const currentPage = useMemo(() => {
+        const pageValue = Number(searchParams.get("page"));
+        return Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
+    }, [searchParamsString]);
+    const ITEMS_PER_PAGE = 20;
     const [projects, setProjects] = useState<Project[]>([]);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [pagination, setPagination] = useState<PaginationMeta | null>(null);
     const { toast } = useToast();
     const { confirm, ConfirmDialogComponent } = useConfirmDialog({
         variant: "warning",
@@ -23,6 +31,22 @@ export default function MyProjectsPage() {
         confirmText: "Delete",
         cancelText: "Cancel",
     });
+
+    const updatePageInUrl = useCallback(
+        (page: number) => {
+            const params = new URLSearchParams(searchParamsString);
+            if (page <= 1) {
+                params.delete("page");
+            } else {
+                params.set("page", page.toString());
+            }
+            const queryString = params.toString();
+            router.push(queryString ? `/projects?${queryString}` : "/projects", {
+                scroll: true,
+            });
+        },
+        [router, searchParamsString]
+    );
 
     const loadData = useCallback(async () => {
         try {
@@ -35,8 +59,18 @@ export default function MyProjectsPage() {
                 setCurrentUser(user);
 
                 // Load user's projects
-                const projectsData = await apiClient.getMyProjects();
-                setProjects(projectsData);
+                const response = await apiClient.getMyProjects({
+                    currentPage,
+                    itemsPerPage: ITEMS_PER_PAGE,
+                });
+
+                if (response.meta.totalPages > 0 && currentPage > response.meta.totalPages) {
+                    updatePageInUrl(response.meta.totalPages);
+                    return;
+                }
+
+                setProjects(response.data);
+                setPagination(response.meta);
             } catch (err) {
                 const errorMessage = err instanceof Error ? err.message : String(err);
                 if (errorMessage.includes("401") || errorMessage.includes("Unauthorized")) {
@@ -49,10 +83,11 @@ export default function MyProjectsPage() {
         } catch (err) {
             const errorMessage = err instanceof Error ? err.message : String(err);
             setError(errorMessage || "Failed to load projects");
+            setPagination(null);
         } finally {
             setIsLoading(false);
         }
-    }, [router]);
+    }, [router, currentPage, updatePageInUrl]);
 
     useEffect(() => {
         loadData();
@@ -91,6 +126,17 @@ export default function MyProjectsPage() {
             },
             `Are you sure you want to delete "${projectTitle}"? This action cannot be undone.`
         );
+    };
+
+    const handlePageChange = (page: number) => {
+        if (
+            page === currentPage ||
+            page < 1 ||
+            (pagination && page > pagination.totalPages)
+        ) {
+            return;
+        }
+        updatePageInUrl(page);
     };
 
     if (isLoading) {
@@ -313,6 +359,29 @@ export default function MyProjectsPage() {
                                 </div>
                             </Card>
                         ))}
+                        {pagination && pagination.totalPages > 1 && (
+                            <div className="flex items-center justify-between pt-6 border-t">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={currentPage === 1}
+                                    onClick={() => handlePageChange(currentPage - 1)}
+                                >
+                                    Previous
+                                </Button>
+                                <span className="text-sm text-muted-foreground">
+                                    Page {currentPage} of {pagination.totalPages}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={pagination.hasNextPage === false}
+                                    onClick={() => handlePageChange(currentPage + 1)}
+                                >
+                                    Next
+                                </Button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

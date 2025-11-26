@@ -33,14 +33,18 @@ class ApiClient extends BaseApiClient {
   }
 
   // Public Projects methods
-  getProjects!: () => ReturnType<ProjectsApi["getProjects"]>;
+  getProjects!: (
+    params?: Parameters<ProjectsApi["getProjects"]>[0]
+  ) => ReturnType<ProjectsApi["getProjects"]>;
   getProject!: (id: string) => ReturnType<ProjectsApi["getProject"]>;
   incrementProjectView!: (
     id: string
   ) => ReturnType<ProjectsApi["incrementProjectView"]>;
 
   // User's Projects methods
-  getMyProjects!: () => ReturnType<ProjectsApi["getMyProjects"]>;
+  getMyProjects!: (
+    params?: Parameters<ProjectsApi["getMyProjects"]>[0]
+  ) => ReturnType<ProjectsApi["getMyProjects"]>;
   getMyProject!: (id: string) => ReturnType<ProjectsApi["getMyProject"]>;
   createProject!: (
     dto: Parameters<ProjectsApi["createProject"]>[0]

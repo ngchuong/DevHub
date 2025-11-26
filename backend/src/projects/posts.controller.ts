@@ -4,11 +4,14 @@ import {
   Param,
   NotFoundException,
   Post,
+  Query,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { ProjectResponseDto } from './dto/project-response.dto';
+import { ProjectsQueryDto } from './dto/projects-query.dto';
+import { PaginatedProjectsResponseDto } from './dto/paginated-projects-response.dto';
 import { Public } from '../common/decorators/public.decorator';
 
 @Controller('posts')
@@ -17,8 +20,10 @@ export class PostsController {
   constructor(private readonly projectsService: ProjectsService) {}
 
   @Get()
-  async findAll(): Promise<ProjectResponseDto[]> {
-    return this.projectsService.findAllPublic();
+  async findAll(
+    @Query() query: ProjectsQueryDto,
+  ): Promise<PaginatedProjectsResponseDto> {
+    return this.projectsService.findAllPublic(query);
   }
 
   @Get(':id')

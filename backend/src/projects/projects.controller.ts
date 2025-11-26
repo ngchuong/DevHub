@@ -1,20 +1,23 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  UseGuards,
-  Request,
+  Get,
   HttpCode,
   HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Request,
+  UseGuards,
 } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectResponseDto } from './dto/project-response.dto';
+import { ProjectsQueryDto } from './dto/projects-query.dto';
+import { PaginatedProjectsResponseDto } from './dto/paginated-projects-response.dto';
 import { AuthenticatedGuard } from '../auth/guards/authenticated.guard';
 
 @Controller('projects')
@@ -32,8 +35,11 @@ export class ProjectsController {
   }
 
   @Get()
-  async findAll(@Request() req: { user: any }): Promise<ProjectResponseDto[]> {
-    return this.projectsService.findAll(req.user.id);
+  async findAll(
+    @Request() req: { user: any },
+    @Query() query: ProjectsQueryDto,
+  ): Promise<PaginatedProjectsResponseDto> {
+    return this.projectsService.findAll(req.user.id, query);
   }
 
   @Get(':id')

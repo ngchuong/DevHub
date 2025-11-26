@@ -1,13 +1,41 @@
 import { BaseApiClient } from "./base";
-import type { Project, CreateProjectDto, UpdateProjectDto } from "./types";
+import type {
+  Project,
+  CreateProjectDto,
+  UpdateProjectDto,
+  PaginatedProjectsResponse,
+  ProjectsQueryParams,
+} from "./types";
 
 /**
  * Projects API Client
  */
 export class ProjectsApi extends BaseApiClient {
+  private buildQueryString(params?: ProjectsQueryParams): string {
+    if (!params) {
+      return "";
+    }
+
+    const searchParams = new URLSearchParams();
+
+    if (params.currentPage && params.currentPage > 0) {
+      searchParams.set("currentPage", params.currentPage.toString());
+    }
+
+    if (params.itemsPerPage && params.itemsPerPage > 0) {
+      searchParams.set("itemsPerPage", params.itemsPerPage.toString());
+    }
+
+    const queryString = searchParams.toString();
+    return queryString ? `?${queryString}` : "";
+  }
+
   // Public Projects API (no auth required)
-  async getProjects(): Promise<Project[]> {
-    return this.request<Project[]>("/posts");
+  async getProjects(
+    params?: ProjectsQueryParams
+  ): Promise<PaginatedProjectsResponse> {
+    const query = this.buildQueryString(params);
+    return this.request<PaginatedProjectsResponse>(`/posts${query}`);
   }
 
   async getProject(id: string): Promise<Project> {
@@ -23,8 +51,11 @@ export class ProjectsApi extends BaseApiClient {
   }
 
   // User's own projects CRUD (auth required)
-  async getMyProjects(): Promise<Project[]> {
-    return this.request<Project[]>("/projects");
+  async getMyProjects(
+    params?: ProjectsQueryParams
+  ): Promise<PaginatedProjectsResponse> {
+    const query = this.buildQueryString(params);
+    return this.request<PaginatedProjectsResponse>(`/projects${query}`);
   }
 
   async getMyProject(id: string): Promise<Project> {

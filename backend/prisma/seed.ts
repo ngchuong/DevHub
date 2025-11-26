@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
+type CreatedProject = Awaited<ReturnType<typeof prisma.project.create>>;
 
 async function main() {
   console.log('🌱 Starting database seeding...');
@@ -69,47 +70,51 @@ async function main() {
 
   // Create projects
   console.log('📁 Creating projects...');
-  const project1 = await prisma.project.create({
-    data: {
-      title: 'E-Commerce Platform',
-      description:
-        'A modern e-commerce platform built with React, Node.js, and PostgreSQL.',
-      thumbnailUrl:
-        'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400',
-      githubUrl: 'https://github.com/johndev/ecommerce-platform',
-      demoUrl: 'https://ecommerce-demo.johndev.com',
-      techStack: ['React', 'Node.js', 'PostgreSQL', 'Stripe', 'Docker'],
-      authorId: user1.id,
-    },
-  });
+  const totalProjects = 50;
+  const thumbnailPool = [
+    'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400',
+    'https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=400',
+    'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=400',
+    'https://images.unsplash.com/photo-1523475472560-d2df97ec485c?w=400',
+    'https://images.unsplash.com/photo-1472289065668-ce650ac443d2?w=400',
+  ];
+  const techStacks = [
+    ['React', 'Node.js', 'PostgreSQL', 'Stripe', 'Docker'],
+    ['Vue.js', 'Express', 'MongoDB', 'Socket.io'],
+    ['Next.js', 'NestJS', 'Prisma', 'TailwindCSS'],
+    ['Angular', 'Firebase', 'RxJS'],
+    ['Svelte', 'Supabase', 'TypeScript'],
+  ];
+  const descriptionPool = [
+    'A modern platform showcasing best practices and delightful UX.',
+    'An end-to-end solution built for scale and collaboration.',
+    'A production-ready starter focused on developer experience.',
+    'A data-driven application with rich visualizations and insights.',
+    'A performance-tuned build that highlights cutting-edge tooling.',
+  ];
+  const users = [user1, user2, user3];
 
-  const project2 = await prisma.project.create({
-    data: {
-      title: 'Task Management App',
-      description:
-        'A collaborative task management application with real-time updates.',
-      thumbnailUrl:
-        'https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=400',
-      githubUrl: 'https://github.com/sarahui/task-manager',
-      demoUrl: 'https://tasks.sarahdesigns.com',
-      techStack: ['Vue.js', 'Express', 'MongoDB', 'Socket.io'],
-      authorId: user2.id,
-    },
-  });
+  const createdProjects: CreatedProject[] = [];
+  for (let i = 0; i < totalProjects; i++) {
+    const project = await prisma.project.create({
+      data: {
+        title: `Sample Project #${i + 1}`,
+        description: descriptionPool[i % descriptionPool.length],
+        thumbnailUrl: thumbnailPool[i % thumbnailPool.length],
+        githubUrl: `https://github.com/sample/project-${i + 1}`,
+        demoUrl: `https://demo.project-${i + 1}.example.com`,
+        techStack: techStacks[i % techStacks.length],
+        authorId: users[i % users.length].id,
+      },
+    });
+    createdProjects.push(project);
+  }
 
-  const project3 = await prisma.project.create({
-    data: {
-      title: 'Microservices API Gateway',
-      description: 'A scalable API gateway for microservices architecture.',
-      thumbnailUrl:
-        'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=400',
-      githubUrl: 'https://github.com/mikebackend/api-gateway',
-      techStack: ['Node.js', 'Docker', 'Kubernetes', 'Redis'],
-      authorId: user3.id,
-    },
-  });
+  const project1 = createdProjects[0];
+  const project2 = createdProjects[1];
+  const project3 = createdProjects[2];
 
-  console.log('✅ Created 3 projects');
+  console.log(`✅ Created ${totalProjects} projects`);
 
   // Create follows
   console.log('👥 Creating follow relationships...');
@@ -200,7 +205,7 @@ async function main() {
   console.log('\n🎉 Database seeding completed successfully!');
   console.log('📊 Summary:');
   console.log('   👥 Users: 3');
-  console.log('   📁 Projects: 3');
+  console.log(`   📁 Projects: ${totalProjects}`);
   console.log('   👥 Follows: 3');
   console.log('   🔖 Bookmarks: 3');
   console.log('   💬 Comments: 4');

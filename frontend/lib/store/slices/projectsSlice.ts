@@ -26,8 +26,8 @@ export const fetchProjects = createAsyncThunk(
   "projects/fetchProjects",
   async (_, { rejectWithValue }) => {
     try {
-      const projects = await apiClient.getProjects();
-      return projects;
+      const response = await apiClient.getProjects();
+      return response.data;
     } catch (error) {
       return rejectWithValue(
         error instanceof Error ? error.message : "Failed to fetch projects"
