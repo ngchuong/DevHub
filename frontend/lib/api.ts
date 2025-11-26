@@ -28,6 +28,7 @@ export interface User {
 }
 
 export interface AuthResponse {
+  access_token: string;
   user: User;
   message: string;
 }
@@ -75,9 +76,25 @@ export interface CreateCommentDto {
 
 class ApiClient {
   private baseUrl: string;
+  private tokenKey = "devhub_token";
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl;
+  }
+
+  getToken(): string | null {
+    if (typeof window === "undefined") return null;
+    return localStorage.getItem(this.tokenKey);
+  }
+
+  setToken(token: string): void {
+    if (typeof window === "undefined") return;
+    localStorage.setItem(this.tokenKey, token);
+  }
+
+  removeToken(): void {
+    if (typeof window === "undefined") return;
+    localStorage.removeItem(this.tokenKey);
   }
 
   private async request<T>(
@@ -85,18 +102,29 @@ class ApiClient {
     options: RequestInit = {}
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
+    const token = this.getToken();
+    
+    const headers: HeadersInit = {
+      "Content-Type": "application/json",
+      ...options.headers,
+    };
+
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
     const config: RequestInit = {
       ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...options.headers,
-      },
-      credentials: "include", // Important for session cookies
+      headers,
     };
 
     const response = await fetch(url, config);
 
     if (!response.ok) {
+      // If unauthorized, remove token
+      if (response.status === 401) {
+        this.removeToken();
+      }
       const error = await response.json().catch(() => ({
         message: response.statusText,
       }));
@@ -107,23 +135,37 @@ class ApiClient {
   }
 
   async login(loginDto: LoginDto): Promise<AuthResponse> {
-    return this.request<AuthResponse>("/auth/login", {
+    const response = await this.request<AuthResponse>("/auth/login", {
       method: "POST",
       body: JSON.stringify(loginDto),
     });
+    if (response.access_token) {
+      this.setToken(response.access_token);
+    }
+    return response;
   }
 
   async register(registerDto: RegisterDto): Promise<AuthResponse> {
-    return this.request<AuthResponse>("/auth/register", {
+    const response = await this.request<AuthResponse>("/auth/register", {
       method: "POST",
       body: JSON.stringify(registerDto),
     });
+    if (response.access_token) {
+      this.setToken(response.access_token);
+    }
+    return response;
   }
 
   async logout(): Promise<{ message: string }> {
-    return this.request<{ message: string }>("/auth/logout", {
-      method: "POST",
-    });
+    try {
+      await this.request<{ message: string }>("/auth/logout", {
+        method: "POST",
+      });
+    } finally {
+      // Always remove token, even if request fails
+      this.removeToken();
+    }
+    return { message: "Logout successful" };
   }
 
   async getCurrentUser(): Promise<User> {

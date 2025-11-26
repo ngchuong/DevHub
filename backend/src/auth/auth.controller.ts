@@ -16,7 +16,6 @@ import { LocalAuthGuard } from './guards/local-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { GitHubAuthGuard } from './guards/github-auth.guard';
 import { AuthenticatedGuard } from './guards/authenticated.guard';
-import { AuthResponseDto } from './dto/auth-response.dto';
 import { UserResponseDto } from '../users/dto/user-response.dto';
 import type { Response } from 'express';
 import { Public } from '../common/decorators/public.decorator';
@@ -27,61 +26,43 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  async register(@Body() registerDto: RegisterDto): Promise<AuthResponseDto> {
-    const user = await this.authService.register(registerDto);
-    return new AuthResponseDto(
-      user,
-      'User registered successfully. Please login.',
-    );
+  async register(@Body() registerDto: RegisterDto) {
+    const result = await this.authService.register(registerDto);
+    return {
+      ...result,
+      message: 'User registered successfully',
+    };
   }
 
   @UseGuards(LocalAuthGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(
-    @Request() req,
-    @Body() loginDto: LoginDto,
-  ): Promise<AuthResponseDto> {
+  async login(@Request() req) {
     // User is already authenticated by LocalAuthGuard
     // req.user is set by Passport after successful authentication
-    // Now we need to establish session by calling req.login()
-    return new Promise((resolve, reject) => {
-      req.login(req.user, (err: any) => {
-        if (err) {
-          return reject(err);
-        }
-        const user = new UserResponseDto(req.user);
-        resolve(new AuthResponseDto(user, 'Login successful'));
-      });
-    });
+    const result = await this.authService.generateTokenForOAuthUser(req.user);
+    return {
+      ...result,
+      message: 'Login successful',
+    };
   }
 
   @UseGuards(AuthenticatedGuard)
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  async logout(@Request() req) {
-    return new Promise((resolve, reject) => {
-      req.logout((err: any) => {
-        if (err) {
-          return reject(err);
-        }
-        req.session.destroy((destroyErr: any) => {
-          if (destroyErr) {
-            return reject(destroyErr);
-          }
-          resolve({
-            message: 'Logout successful',
-          });
-        });
-      });
-    });
+  async logout() {
+    // With JWT, logout is handled client-side by removing the token
+    // No server-side session to destroy
+    return {
+      message: 'Logout successful',
+    };
   }
 
   @UseGuards(AuthenticatedGuard)
   @Get('me')
   @HttpCode(HttpStatus.OK)
   async getCurrentUser(@Request() req): Promise<UserResponseDto> {
-    // req.user is set by AuthenticatedGuard from session
+    // req.user is set by AuthenticatedGuard (JWT) from JWT token
     return new UserResponseDto(req.user);
   }
 
@@ -97,18 +78,12 @@ export class AuthController {
   @UseGuards(GoogleAuthGuard)
   async googleAuthCallback(@Request() req, @Res() res: Response) {
     // User is authenticated by GoogleAuthGuard
-    // Establish session
-    return new Promise<void>((resolve, reject) => {
-      req.login(req.user, (err: any) => {
-        if (err) {
-          return reject(err);
-        }
-        // Redirect to frontend with success
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
-        res.redirect(`${frontendUrl}/posts`);
-        resolve();
-      });
-    });
+    const result = await this.authService.generateTokenForOAuthUser(req.user);
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+    // Redirect to frontend with token in query parameter
+    res.redirect(
+      `${frontendUrl}/auth/callback?token=${result.access_token}&provider=google`,
+    );
   }
 
   @Public()
@@ -123,17 +98,11 @@ export class AuthController {
   @UseGuards(GitHubAuthGuard)
   async githubAuthCallback(@Request() req, @Res() res: Response) {
     // User is authenticated by GitHubAuthGuard
-    // Establish session
-    return new Promise<void>((resolve, reject) => {
-      req.login(req.user, (err: any) => {
-        if (err) {
-          return reject(err);
-        }
-        // Redirect to frontend with success
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
-        res.redirect(`${frontendUrl}/posts`);
-        resolve();
-      });
-    });
+    const result = await this.authService.generateTokenForOAuthUser(req.user);
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+    // Redirect to frontend with token in query parameter
+    res.redirect(
+      `${frontendUrl}/auth/callback?token=${result.access_token}&provider=github`,
+    );
   }
 }

@@ -53,11 +53,9 @@ export default function LoginPage() {
 
     try {
       await apiClient.register(registerData);
-      // After successful registration, switch to login
-      setIsLogin(true);
-      setError(null);
-      // Auto-fill email in login form
-      setLoginData((prev) => ({ ...prev, email: registerData.email }));
+      // After successful registration, redirect to posts
+      router.push("/posts");
+      router.refresh();
     } catch (err: any) {
       setError(err.message || "Registration failed. Please try again.");
     } finally {

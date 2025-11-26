@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { LoginDto } from './dto/login.dto';
@@ -11,7 +12,10 @@ import { UserResponseDto } from '../users/dto/user-response.dto';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   async validateUser(email: string, password: string) {
     // Find user by email only
@@ -46,10 +50,18 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
-    return new UserResponseDto(user);
+    return this.generateToken(user);
   }
 
-  async register(registerDto: RegisterDto): Promise<UserResponseDto> {
+  generateToken(user: any) {
+    const payload = { sub: user.id, email: user.email, username: user.username };
+    return {
+      access_token: this.jwtService.sign(payload),
+      user: new UserResponseDto(user),
+    };
+  }
+
+  async register(registerDto: RegisterDto) {
     // Check if username or email already exists
     const existingUser = await this.prisma.user.findFirst({
       where: {
@@ -94,10 +106,10 @@ export class AuthService {
       },
     });
 
-    return new UserResponseDto(user);
+    return this.generateToken(user);
   }
 
-  async getCurrentUser(userId: string): Promise<UserResponseDto | null> {
+  async getCurrentUser(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -115,7 +127,24 @@ export class AuthService {
       },
     });
 
-    return user ? new UserResponseDto(user) : null;
+    if (!user) {
+      return null;
+    }
+
+    // Return user object with id for JWT strategy
+    return {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      avatarUrl: user.avatarUrl,
+      bio: user.bio,
+      location: user.location,
+      githubUrl: user.githubUrl,
+      linkedinUrl: user.linkedinUrl,
+      websiteUrl: user.websiteUrl,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
   }
 
   async validateOAuthUser(oauthUser: {
@@ -250,5 +279,9 @@ export class AuthService {
     });
 
     return user;
+  }
+
+  async generateTokenForOAuthUser(user: any) {
+    return this.generateToken(user);
   }
 }
