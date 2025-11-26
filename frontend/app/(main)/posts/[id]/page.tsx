@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { apiClient, type Project, type Comment, type User } from "@/lib/api";
-import { mockProjects } from "@/lib/mock-data";
 import { ProjectDetails } from "@/components/projects/project-details";
 import { CommentsSection } from "@/components/projects/comments-section";
 import { Button } from "@/components/ui/button";
@@ -39,28 +38,18 @@ export default function PostDetailPage() {
     const loadData = async () => {
         try {
             setIsLoading(true);
+            setError(null);
 
             // Load project
-            try {
-                const projectData = await apiClient.getProject(projectId);
-                setProject(projectData);
-            } catch {
-                // Use mock data if API not available
-                const mockProject = mockProjects.find((p) => p.id === projectId);
-                if (mockProject) {
-                    setProject(mockProject);
-                } else {
-                    setError("Project not found");
-                    return;
-                }
-            }
+            const projectData = await apiClient.getProject(projectId);
+            setProject(projectData);
 
             // Load comments
             try {
                 const commentsData = await apiClient.getProjectComments(projectId);
                 setComments(commentsData);
             } catch {
-                // Use empty array if API not available
+                // If comments API fails, use empty array
                 setComments([]);
             }
 
@@ -72,8 +61,13 @@ export default function PostDetailPage() {
                 setCurrentUser(null);
             }
         } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : "Failed to load data";
-            setError(errorMessage);
+            const errorMessage = err instanceof Error ? err.message : "Failed to load project";
+            if (errorMessage.includes("404") || errorMessage.includes("Not Found")) {
+                setError("Project not found");
+            } else {
+                setError(errorMessage);
+            }
+            setProject(null);
         } finally {
             setIsLoading(false);
         }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,18 @@ export function PostListItem({ project, isAuthenticated }: PostListItemProps) {
   const router = useRouter();
   const [isBookmarked, setIsBookmarked] = useState(false);
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      // Load bookmark status
+      apiClient
+        .isBookmarked(project.id)
+        .then((result) => setIsBookmarked(result.bookmarked))
+        .catch(() => {
+          // Ignore errors for bookmark status
+        });
+    }
+  }, [project.id, isAuthenticated]);
+
   const handleViewProject = () => {
     router.push(`/posts/${project.id}`);
   };
@@ -30,8 +42,14 @@ export function PostListItem({ project, isAuthenticated }: PostListItemProps) {
     }
 
     try {
+      const wasBookmarked = isBookmarked;
       const result = await apiClient.toggleBookmark(project.id);
       setIsBookmarked(result.bookmarked);
+
+      // If bookmark was removed and we're on bookmarks page, reload the page
+      if (wasBookmarked && !result.bookmarked && window.location.pathname === "/bookmarks") {
+        window.location.reload();
+      }
     } catch (error) {
       console.error("Failed to toggle bookmark:", error);
     }

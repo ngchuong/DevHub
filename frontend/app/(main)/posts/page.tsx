@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { PostListItem } from "@/components/projects/post-list-item";
 import { TrendingPosts } from "@/components/projects/trending-posts";
 import { apiClient, type Project, type User } from "@/lib/api";
-import { mockProjects } from "@/lib/mock-data";
 
 export default function PostsPage() {
   const searchParams = useSearchParams();
@@ -23,16 +22,11 @@ export default function PostsPage() {
   const loadData = async () => {
     try {
       setIsLoading(true);
+      setError(null);
 
       // Load projects (public, no auth required)
-      try {
-        const projectsData = await apiClient.getProjects();
-        setProjects(projectsData);
-      } catch {
-        // If API doesn't exist yet, use mock data
-        console.warn("Projects API not available, using mock data");
-        setProjects(mockProjects);
-      }
+      const projectsData = await apiClient.getProjects();
+      setProjects(projectsData);
 
       // Try to get current user (optional)
       try {
@@ -43,8 +37,9 @@ export default function PostsPage() {
         setCurrentUser(null);
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to load data";
+      const errorMessage = err instanceof Error ? err.message : "Failed to load projects";
       setError(errorMessage);
+      setProjects([]); // Set empty array on error
     } finally {
       setIsLoading(false);
     }

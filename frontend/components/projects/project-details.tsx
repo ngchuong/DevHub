@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,18 @@ interface ProjectDetailsProps {
 export function ProjectDetails({ project, isAuthenticated }: ProjectDetailsProps) {
   const router = useRouter();
   const [isBookmarked, setIsBookmarked] = useState(false);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      // Load bookmark status
+      apiClient
+        .isBookmarked(project.id)
+        .then((result) => setIsBookmarked(result.bookmarked))
+        .catch(() => {
+          // Ignore errors for bookmark status
+        });
+    }
+  }, [project.id, isAuthenticated]);
 
   const handleBookmark = async () => {
     if (!isAuthenticated) {

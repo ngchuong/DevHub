@@ -4,7 +4,6 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 import { apiClient, type Project } from "../../api";
-import { mockProjects } from "../../mock-data";
 
 interface ProjectsState {
   projects: Project[];
@@ -25,14 +24,14 @@ const initialState: ProjectsState = {
 // Async thunks
 export const fetchProjects = createAsyncThunk(
   "projects/fetchProjects",
-  async () => {
+  async (_, { rejectWithValue }) => {
     try {
       const projects = await apiClient.getProjects();
       return projects;
-    } catch {
-      // Fallback to mock data if API fails
-      console.warn("Projects API not available, using mock data");
-      return mockProjects;
+    } catch (error) {
+      return rejectWithValue(
+        error instanceof Error ? error.message : "Failed to fetch projects"
+      );
     }
   }
 );
@@ -44,11 +43,6 @@ export const fetchProjectById = createAsyncThunk(
       const project = await apiClient.getProject(id);
       return project;
     } catch (error) {
-      // Fallback to mock data if API fails
-      const mockProject = mockProjects.find((p) => p.id === id);
-      if (mockProject) {
-        return mockProject;
-      }
       return rejectWithValue(
         error instanceof Error ? error.message : "Project not found"
       );

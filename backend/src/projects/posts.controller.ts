@@ -1,0 +1,33 @@
+import {
+  Controller,
+  Get,
+  Param,
+  NotFoundException,
+} from '@nestjs/common';
+import { ProjectsService } from './projects.service';
+import { ProjectResponseDto } from './dto/project-response.dto';
+import { Public } from '../common/decorators/public.decorator';
+
+@Controller('posts')
+@Public()
+export class PostsController {
+  constructor(private readonly projectsService: ProjectsService) {}
+
+  @Get()
+  async findAll(): Promise<ProjectResponseDto[]> {
+    return this.projectsService.findAllPublic();
+  }
+
+  @Get(':id')
+  async findOne(@Param('id') id: string): Promise<ProjectResponseDto> {
+    try {
+      return await this.projectsService.findOnePublic(id);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new NotFoundException(`Project with ID ${id} not found`);
+    }
+  }
+}
+
