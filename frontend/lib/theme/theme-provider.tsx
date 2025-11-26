@@ -46,7 +46,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         theme === "system"
             ? typeof window !== "undefined"
                 ? getSystemTheme()
-                : "light"
+                : "dark"
             : theme;
 
     // Persist explicit theme preference

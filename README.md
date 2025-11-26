@@ -1,3 +1,4 @@
+Node version: 22.x
 Simulation: https://www.producthunt.com/
 
 Start postgres + pgadmin: docker-compose up -d

@@ -10,6 +10,44 @@ import { GitHubStrategy } from './strategies/github.strategy';
 import { UsersModule } from '../users/users.module';
 import { JWT_SECRET } from './constants/jwt.constants';
 
+// Helper function to check if OAuth is configured
+const isGoogleOAuthConfigured = () => {
+  return !!(
+    process.env.GOOGLE_CLIENT_ID &&
+    process.env.GOOGLE_CLIENT_SECRET &&
+    process.env.GOOGLE_CLIENT_ID !== '' &&
+    process.env.GOOGLE_CLIENT_SECRET !== ''
+  );
+};
+
+const isGitHubOAuthConfigured = () => {
+  return !!(
+    process.env.GITHUB_CLIENT_ID &&
+    process.env.GITHUB_CLIENT_SECRET &&
+    process.env.GITHUB_CLIENT_ID !== '' &&
+    process.env.GITHUB_CLIENT_SECRET !== ''
+  );
+};
+
+// Build providers array conditionally
+const buildProviders = () => {
+  const providers: any[] = [
+    AuthService,
+    LocalStrategy,
+    JwtStrategy,
+  ];
+
+  if (isGoogleOAuthConfigured()) {
+    providers.push(GoogleStrategy);
+  }
+
+  if (isGitHubOAuthConfigured()) {
+    providers.push(GitHubStrategy);
+  }
+
+  return providers;
+};
+
 @Module({
   imports: [
     PassportModule,
@@ -20,13 +58,7 @@ import { JWT_SECRET } from './constants/jwt.constants';
     UsersModule,
   ],
   controllers: [AuthController],
-  providers: [
-    AuthService,
-    LocalStrategy,
-    JwtStrategy,
-    GoogleStrategy,
-    GitHubStrategy,
-  ],
+  providers: buildProviders(),
   exports: [AuthService],
 })
 export class AuthModule {}
