@@ -2,12 +2,53 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormField } from "@/components/ui/form-field";
 import { apiClient, type CreateProjectDto, type User } from "@/lib/api";
+
+// Validation schema
+const createProjectSchema = z.object({
+    title: z
+        .string()
+        .min(1, "Project title is required")
+        .min(3, "Title must be at least 3 characters")
+        .max(100, "Title must not exceed 100 characters"),
+    description: z
+        .string()
+        .min(1, "Description is required")
+        .min(10, "Description must be at least 10 characters")
+        .max(2000, "Description must not exceed 2000 characters"),
+    thumbnailUrl: z
+        .string()
+        .optional()
+        .refine(
+            (val) => !val || val.trim() === "" || z.string().url().safeParse(val.trim()).success,
+            "Thumbnail URL must be a valid URL"
+        ),
+    githubUrl: z
+        .string()
+        .optional()
+        .refine(
+            (val) => !val || val.trim() === "" || z.string().url().safeParse(val.trim()).success,
+            "GitHub URL must be a valid URL"
+        ),
+    demoUrl: z
+        .string()
+        .optional()
+        .refine(
+            (val) => !val || val.trim() === "" || z.string().url().safeParse(val.trim()).success,
+            "Demo URL must be a valid URL"
+        ),
+    techStack: z.array(z.string().min(1, "Tech stack item cannot be empty")).optional(),
+});
+
+type CreateProjectFormData = z.infer<typeof createProjectSchema>;
 
 export default function NewProjectPage() {
     const router = useRouter();
@@ -15,16 +56,26 @@ export default function NewProjectPage() {
     const [error, setError] = useState<string | null>(null);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [techStackInput, setTechStackInput] = useState("");
-    const [techStack, setTechStack] = useState<string[]>([]);
 
-    const [formData, setFormData] = useState<CreateProjectDto>({
-        title: "",
-        description: "",
-        thumbnailUrl: "",
-        githubUrl: "",
-        demoUrl: "",
-        techStack: [],
+    const {
+        register,
+        handleSubmit,
+        setValue,
+        watch,
+        formState: { errors },
+    } = useForm<CreateProjectFormData>({
+        resolver: zodResolver(createProjectSchema),
+        defaultValues: {
+            title: "",
+            description: "",
+            thumbnailUrl: "",
+            githubUrl: "",
+            demoUrl: "",
+            techStack: [],
+        },
     });
+
+    const techStack = watch("techStack") || [];
 
     useEffect(() => {
         // Check if user is authenticated
@@ -44,16 +95,14 @@ export default function NewProjectPage() {
         const tech = techStackInput.trim();
         if (tech && !techStack.includes(tech)) {
             const newTechStack = [...techStack, tech];
-            setTechStack(newTechStack);
+            setValue("techStack", newTechStack);
             setTechStackInput("");
-            setFormData({ ...formData, techStack: newTechStack });
         }
     };
 
     const handleRemoveTech = (tech: string) => {
         const newTechStack = techStack.filter((t) => t !== tech);
-        setTechStack(newTechStack);
-        setFormData({ ...formData, techStack: newTechStack });
+        setValue("techStack", newTechStack);
     };
 
     const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -63,18 +112,17 @@ export default function NewProjectPage() {
         }
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const onSubmit = async (data: CreateProjectFormData) => {
         setError(null);
         setIsLoading(true);
 
         try {
             const projectData: CreateProjectDto = {
-                ...formData,
-                thumbnailUrl: formData.thumbnailUrl || undefined,
-                githubUrl: formData.githubUrl || undefined,
-                demoUrl: formData.demoUrl || undefined,
-                techStack: techStack.length > 0 ? techStack : undefined,
+                ...data,
+                thumbnailUrl: data.thumbnailUrl?.trim() || undefined,
+                githubUrl: data.githubUrl?.trim() || undefined,
+                demoUrl: data.demoUrl?.trim() || undefined,
+                techStack: data.techStack && data.techStack.length > 0 ? data.techStack : undefined,
             };
 
             await apiClient.createProject(projectData);
@@ -115,49 +163,42 @@ export default function NewProjectPage() {
                             </div>
                         )}
 
-                        <form onSubmit={handleSubmit} className="space-y-6">
+                        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                             {/* Title */}
-                            <div className="space-y-2">
-                                <Label htmlFor="title">
-                                    Project Title <span className="text-destructive">*</span>
-                                </Label>
+                            <FormField
+                                label="Project Title"
+                                required
+                                error={errors.title?.message}
+                            >
                                 <Input
-                                    id="title"
+                                    {...register("title")}
                                     type="text"
                                     placeholder="E-Commerce Platform"
-                                    value={formData.title}
-                                    onChange={(e) =>
-                                        setFormData({ ...formData, title: e.target.value })
-                                    }
-                                    required
                                     disabled={isLoading}
                                 />
-                            </div>
+                            </FormField>
 
                             {/* Description */}
-                            <div className="space-y-2">
-                                <Label htmlFor="description">
-                                    Description <span className="text-destructive">*</span>
-                                </Label>
+                            <FormField
+                                label="Description"
+                                required
+                                error={errors.description?.message}
+                            >
                                 <Textarea
-                                    id="description"
+                                    {...register("description")}
                                     placeholder="A modern e-commerce platform built with React, Node.js, and PostgreSQL..."
-                                    value={formData.description}
-                                    onChange={(e) =>
-                                        setFormData({ ...formData, description: e.target.value })
-                                    }
-                                    required
                                     disabled={isLoading}
                                     rows={6}
                                 />
-                            </div>
+                            </FormField>
 
                             {/* Tech Stack */}
-                            <div className="space-y-2">
-                                <Label htmlFor="techStack">Tech Stack</Label>
+                            <FormField
+                                label="Tech Stack"
+                                error={errors.techStack?.message}
+                            >
                                 <div className="flex gap-2">
                                     <Input
-                                        id="techStack"
                                         type="text"
                                         placeholder="React, Node.js, PostgreSQL..."
                                         value={techStackInput}
@@ -206,49 +247,43 @@ export default function NewProjectPage() {
                                         ))}
                                     </div>
                                 )}
-                            </div>
+                            </FormField>
 
                             {/* URLs */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="githubUrl">GitHub URL</Label>
+                                <FormField
+                                    label="GitHub URL"
+                                    error={errors.githubUrl?.message}
+                                >
                                     <Input
-                                        id="githubUrl"
+                                        {...register("githubUrl")}
                                         type="url"
                                         placeholder="https://github.com/user/repo"
-                                        value={formData.githubUrl || ""}
-                                        onChange={(e) =>
-                                            setFormData({ ...formData, githubUrl: e.target.value })
-                                        }
                                         disabled={isLoading}
                                     />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="demoUrl">Demo URL</Label>
+                                </FormField>
+                                <FormField
+                                    label="Demo URL"
+                                    error={errors.demoUrl?.message}
+                                >
                                     <Input
-                                        id="demoUrl"
+                                        {...register("demoUrl")}
                                         type="url"
                                         placeholder="https://demo.example.com"
-                                        value={formData.demoUrl || ""}
-                                        onChange={(e) =>
-                                            setFormData({ ...formData, demoUrl: e.target.value })
-                                        }
                                         disabled={isLoading}
                                     />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="thumbnailUrl">Thumbnail URL</Label>
+                                </FormField>
+                                <FormField
+                                    label="Thumbnail URL"
+                                    error={errors.thumbnailUrl?.message}
+                                >
                                     <Input
-                                        id="thumbnailUrl"
+                                        {...register("thumbnailUrl")}
                                         type="url"
                                         placeholder="https://images.unsplash.com/..."
-                                        value={formData.thumbnailUrl || ""}
-                                        onChange={(e) =>
-                                            setFormData({ ...formData, thumbnailUrl: e.target.value })
-                                        }
                                         disabled={isLoading}
                                     />
-                                </div>
+                                </FormField>
                             </div>
 
                             {/* Action Buttons */}
@@ -264,7 +299,7 @@ export default function NewProjectPage() {
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={isLoading || !formData.title || !formData.description}
+                                    disabled={isLoading}
                                     className="flex-1"
                                 >
                                     {isLoading ? "Creating..." : "Create Project"}
