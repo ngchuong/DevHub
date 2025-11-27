@@ -19,6 +19,9 @@ export interface AuthResponse {
   message: string;
 }
 
+export type VoteDirection = "up" | "down";
+export type UserVote = VoteDirection | null;
+
 // Project Types
 export interface Project {
   id: string;
@@ -29,6 +32,9 @@ export interface Project {
   demoUrl: string | null;
   techStack: string[];
   viewCount: number;
+  upvoteCount: number;
+  downvoteCount: number;
+  userVote: UserVote;
   createdAt: string;
   updatedAt: string;
   authorId: string;
@@ -113,5 +119,11 @@ export interface PaginationMeta {
 export interface PaginatedProjectsResponse {
   data: Project[];
   meta: PaginationMeta;
+}
+
+export interface VoteResponse {
+  upvoteCount: number;
+  downvoteCount: number;
+  userVote: UserVote;
 }
 

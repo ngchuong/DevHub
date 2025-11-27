@@ -5,6 +5,8 @@ import type {
   UpdateProjectDto,
   PaginatedProjectsResponse,
   ProjectsQueryParams,
+  VoteDirection,
+  VoteResponse,
 } from "./types";
 
 /**
@@ -51,6 +53,16 @@ export class ProjectsApi extends BaseApiClient {
   ): Promise<{ viewCount: number }> {
     return this.request<{ viewCount: number }>(`/posts/${projectId}/view`, {
       method: "POST",
+    });
+  }
+
+  async voteOnProject(
+    projectId: string,
+    direction: VoteDirection
+  ): Promise<VoteResponse> {
+    return this.request<VoteResponse>(`/posts/${projectId}/vote`, {
+      method: "POST",
+      body: JSON.stringify({ direction }),
     });
   }
 

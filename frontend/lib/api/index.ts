@@ -36,6 +36,10 @@ class ApiClient extends BaseApiClient {
   incrementProjectView!: (
     id: string
   ) => ReturnType<ProjectsApi["incrementProjectView"]>;
+  voteOnProject!: (
+    id: string,
+    direction: Parameters<ProjectsApi["voteOnProject"]>[1]
+  ) => ReturnType<ProjectsApi["voteOnProject"]>;
 
   // User's Projects methods
   getMyProjects!: (
@@ -89,6 +93,7 @@ class ApiClient extends BaseApiClient {
     this.incrementProjectView = this.projects.incrementProjectView.bind(
       this.projects
     );
+    this.voteOnProject = this.projects.voteOnProject.bind(this.projects);
 
     this.getMyProjects = this.projects.getMyProjects.bind(this.projects);
     this.getMyProject = this.projects.getMyProject.bind(this.projects);

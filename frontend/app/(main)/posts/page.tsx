@@ -1,22 +1,26 @@
 "use client";
 
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PostListItem } from "@/components/projects/post-list-item";
 import { TrendingPosts } from "@/components/projects/trending-posts";
-import { apiClient, type Project, type User, type PaginationMeta } from "@/lib/api";
+import {
+  apiClient,
+  type Project,
+  type User,
+  type PaginationMeta,
+  type VoteResponse,
+} from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 export default function PostsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const searchParamsString = searchParams.toString();
-  const rawSearchQuery = searchParams.get("q") || "";
-  const searchQuery = rawSearchQuery.trim();
-  const currentPage = useMemo(() => {
-    const pageValue = Number(searchParams.get("page"));
-    return Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
-  }, [searchParamsString]);
+  const searchQuery = (searchParams.get("q") || "").trim();
+  const pageValue = Number(searchParams.get("page"));
+  const currentPage =
+    Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
   const ITEMS_PER_PAGE = 20;
 
   const [projects, setProjects] = useState<Project[]>([]);
@@ -92,24 +96,23 @@ export default function PostsPage() {
     updatePageInUrl(page);
   };
 
-  // Filter projects based on search query
-  const filteredProjects = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return projects;
-    }
-
-    const query = searchQuery.toLowerCase().trim();
-    return projects.filter((project) => {
-      const titleMatch = project.title.toLowerCase().includes(query);
-      const descriptionMatch = project.description.toLowerCase().includes(query);
-      const techStackMatch = project.techStack?.some((tech) =>
-        tech.toLowerCase().includes(query)
+  const handleVoteChange = useCallback(
+    (projectId: string, vote: VoteResponse) => {
+      setProjects((prev) =>
+        prev.map((project) =>
+          project.id === projectId
+            ? {
+                ...project,
+                upvoteCount: vote.upvoteCount,
+                downvoteCount: vote.downvoteCount,
+                userVote: vote.userVote,
+              }
+            : project
+        )
       );
-      const authorMatch = project.author?.username.toLowerCase().includes(query);
-
-      return titleMatch || descriptionMatch || techStackMatch || authorMatch;
-    });
-  }, [projects, searchQuery]);
+    },
+    []
+  );
 
   if (isLoading) {
     return (
@@ -161,6 +164,7 @@ export default function PostsPage() {
                     key={project.id}
                     project={project}
                     isAuthenticated={!!currentUser}
+                    onVoteChange={handleVoteChange}
                   />
                 ))}
                 {pagination && pagination.totalPages > 1 && (

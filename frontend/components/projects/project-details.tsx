@@ -6,16 +6,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BookmarkButton } from "./bookmark-button";
 import { CommentButton } from "./comment-button";
-import { apiClient, type Project } from "@/lib/api";
+import { apiClient, type Project, type VoteResponse } from "@/lib/api";
 import Image from "next/image";
 import Link from "next/link";
+import { VoteButtons } from "./vote-buttons";
 
 interface ProjectDetailsProps {
   project: Project;
   isAuthenticated: boolean;
+  onVoteChange?: (vote: VoteResponse) => void;
 }
 
-export function ProjectDetails({ project, isAuthenticated }: ProjectDetailsProps) {
+export function ProjectDetails({
+  project,
+  isAuthenticated,
+  onVoteChange,
+}: ProjectDetailsProps) {
   const router = useRouter();
   const [isBookmarked, setIsBookmarked] = useState(false);
   const commentCount =
@@ -78,6 +84,16 @@ export function ProjectDetails({ project, isAuthenticated }: ProjectDetailsProps
             </div>
           </div>
           <div className="flex items-center gap-2 ml-4">
+            <VoteButtons
+              projectId={project.id}
+              initialUpvotes={project.upvoteCount ?? 0}
+              initialDownvotes={project.downvoteCount ?? 0}
+              initialUserVote={project.userVote ?? null}
+              isAuthenticated={isAuthenticated}
+              onChange={(data) => {
+                onVoteChange?.(data);
+              }}
+            />
             <BookmarkButton
               projectId={project.id}
               isBookmarked={isBookmarked}
@@ -163,7 +179,29 @@ export function ProjectDetails({ project, isAuthenticated }: ProjectDetailsProps
         </div>
 
         {/* Stats */}
-        <div className="flex items-center gap-6 pt-4 border-t text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-6 pt-4 border-t text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M5 15l7-7 7 7"
+              />
+            </svg>
+            <span>{project.upvoteCount ?? 0} upvotes</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M19 9l-7 7-7-7"
+              />
+            </svg>
+            <span>{project.downvoteCount ?? 0} downvotes</span>
+          </div>
           <div className="flex items-center gap-2">
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path

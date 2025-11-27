@@ -27,20 +27,14 @@ const getSystemTheme = () =>
         : "light";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const [theme, setTheme] = useState<Theme>("system");
-    const [isReady, setIsReady] = useState(false);
-
-    // Hydrate theme from storage on first client render
-    useEffect(() => {
-        if (typeof window === "undefined") return;
-        const storedTheme = window.localStorage.getItem(STORAGE_KEY) as Theme | null;
-        if (storedTheme === "light" || storedTheme === "dark") {
-            setTheme(storedTheme);
-        } else {
-            setTheme("system");
+    const [theme, setTheme] = useState<Theme>(() => {
+        if (typeof window === "undefined") {
+            return "system";
         }
-        setIsReady(true);
-    }, []);
+        const storedTheme = window.localStorage.getItem(STORAGE_KEY) as Theme | null;
+        return storedTheme === "light" || storedTheme === "dark" ? storedTheme : "system";
+    });
+    const isReady = typeof window !== "undefined";
 
     const resolvedTheme: "light" | "dark" =
         theme === "system"

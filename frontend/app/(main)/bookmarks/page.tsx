@@ -97,7 +97,7 @@ export default function BookmarksPage() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">My Bookmarks</h1>
           <p className="text-muted-foreground">
-            Projects you've saved for later
+            Projects you&apos;ve saved for later
           </p>
         </div>
 

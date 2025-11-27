@@ -2,7 +2,13 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { apiClient, type Project, type Comment, type User } from "@/lib/api";
+import {
+    apiClient,
+    type Project,
+    type Comment,
+    type User,
+    type VoteResponse,
+} from "@/lib/api";
 import { ProjectDetails } from "@/components/projects/project-details";
 import { CommentsSection } from "@/components/projects/comments-section";
 import { Button } from "@/components/ui/button";
@@ -136,6 +142,19 @@ export default function PostDetailPage() {
         );
     }
 
+    const handleVoteUpdated = (vote: VoteResponse) => {
+        setProject((prev) =>
+            prev
+                ? {
+                      ...prev,
+                      upvoteCount: vote.upvoteCount,
+                      downvoteCount: vote.downvoteCount,
+                      userVote: vote.userVote,
+                  }
+                : prev
+        );
+    };
+
     return (
         <div className="bg-background">
             <div className="max-w-7xl mx-auto px-6 md:px-8 lg:px-12 xl:px-16 py-8">
@@ -157,7 +176,11 @@ export default function PostDetailPage() {
                 <div className="flex gap-8">
                     {/* Main Content */}
                     <div className="flex-1 min-w-0">
-                        <ProjectDetails project={project} isAuthenticated={!!currentUser} />
+                        <ProjectDetails
+                            project={project}
+                            isAuthenticated={!!currentUser}
+                            onVoteChange={handleVoteUpdated}
+                        />
                         <div id="comments" className="mt-8 scroll-mt-8">
                             <CommentsSection
                                 projectId={project.id}

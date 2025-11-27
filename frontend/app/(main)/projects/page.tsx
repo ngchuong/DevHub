@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,9 @@ export default function MyProjectsPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const searchParamsString = searchParams.toString();
-    const currentPage = useMemo(() => {
-        const pageValue = Number(searchParams.get("page"));
-        return Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
-    }, [searchParamsString]);
+    const pageValue = Number(searchParams.get("page"));
+    const currentPage =
+        Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
     const ITEMS_PER_PAGE = 20;
     const [projects, setProjects] = useState<Project[]>([]);
     const [currentUser, setCurrentUser] = useState<User | null>(null);

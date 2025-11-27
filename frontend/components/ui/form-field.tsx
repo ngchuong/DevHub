@@ -9,6 +9,16 @@ interface FormFieldProps {
   className?: string;
 }
 
+type ErrorAwareElementProps = {
+  error?: boolean;
+};
+
+function shouldInjectErrorProp(element: React.ReactElement): element is React.ReactElement<ErrorAwareElementProps> {
+  const componentType = element.type as { displayName?: string; name?: string };
+  const name = componentType?.displayName ?? componentType?.name;
+  return name === "Input" || name === "Textarea";
+}
+
 export function FormField({
   label,
   required,
@@ -16,16 +26,11 @@ export function FormField({
   children,
   className,
 }: FormFieldProps) {
-  // Clone children and add error prop if it's an Input or Textarea
   const childrenWithError = React.Children.map(children, (child) => {
-    if (React.isValidElement(child)) {
-      // Check if child is Input or Textarea component
-      const childType = (child.type as any)?.displayName || (child.type as any)?.name;
-      if (childType === "Input" || childType === "Textarea") {
-        return React.cloneElement(child as React.ReactElement<any>, {
-          error: !!error,
-        });
-      }
+    if (React.isValidElement(child) && shouldInjectErrorProp(child)) {
+      return React.cloneElement(child, {
+        error: !!error,
+      });
     }
     return child;
   });

@@ -8,7 +8,13 @@ export function cn(...inputs: ClassValue[]) {
 /**
  * Decode JWT token without verification (for client-side expiration check)
  */
-export function decodeJWT(token: string): { exp?: number; iat?: number; [key: string]: any } | null {
+type DecodedJWT = {
+  exp?: number;
+  iat?: number;
+  [key: string]: unknown;
+};
+
+export function decodeJWT(token: string): DecodedJWT | null {
   try {
     const base64Url = token.split('.')[1];
     if (!base64Url) return null;

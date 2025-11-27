@@ -146,7 +146,7 @@ export default function EditProjectPage() {
                 description: "Your project has been updated successfully.",
             });
             router.push(`/projects/${projectId}`);
-        } catch (err: any) {
+        } catch (err) {
             const errorMessage = err instanceof Error ? err.message : String(err);
             setError(errorMessage || "Failed to update project. Please try again.");
             toast({

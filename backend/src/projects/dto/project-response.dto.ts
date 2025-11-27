@@ -9,6 +9,9 @@ export class ProjectResponseDto {
   demoUrl: string | null;
   techStack: string[];
   viewCount: number;
+  upvoteCount: number;
+  downvoteCount: number;
+  userVote: 'up' | 'down' | null;
   createdAt: Date;
   updatedAt: Date;
   authorId: string;
@@ -27,6 +30,12 @@ export class ProjectResponseDto {
     this.demoUrl = project.demoUrl;
     this.techStack = project.techStack;
     this.viewCount = project.viewCount ?? 0;
+    this.upvoteCount = project.upvoteCount ?? 0;
+    this.downvoteCount = project.downvoteCount ?? 0;
+    this.userVote =
+      project.userVote === 'up' || project.userVote === 'down'
+        ? project.userVote
+        : null;
     this.createdAt = project.createdAt;
     this.updatedAt = project.updatedAt;
     this.authorId = project.authorId;

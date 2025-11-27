@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { type Project } from "@/lib/api";
 import Image from "next/image";
@@ -11,13 +10,15 @@ interface TrendingPostsProps {
 }
 
 export function TrendingPosts({ projects }: TrendingPostsProps) {
-  const router = useRouter();
-
   // Sort by bookmarks + comments count (trending)
   const trending = [...projects]
     .sort((a, b) => {
-      const aScore = (a._count?.bookmarks || 0) + (a._count?.comments || 0);
-      const bScore = (b._count?.bookmarks || 0) + (b._count?.comments || 0);
+      const aVotes = (a.upvoteCount ?? 0) - (a.downvoteCount ?? 0);
+      const bVotes = (b.upvoteCount ?? 0) - (b.downvoteCount ?? 0);
+      const aScore =
+        aVotes + (a._count?.bookmarks || 0) + (a._count?.comments || 0);
+      const bScore =
+        bVotes + (b._count?.bookmarks || 0) + (b._count?.comments || 0);
       return bScore - aScore;
     })
     .slice(0, 5);
@@ -31,6 +32,8 @@ export function TrendingPosts({ projects }: TrendingPostsProps) {
         {trending.map((project, index) => {
           const commentCount = project._count?.comments || 0;
           const viewCount = project.viewCount ?? 0;
+          const netVotes =
+            (project.upvoteCount ?? 0) - (project.downvoteCount ?? 0);
           return (
             <Link
               key={project.id}
@@ -97,6 +100,22 @@ export function TrendingPosts({ projects }: TrendingPostsProps) {
                         />
                       </svg>
                       {viewCount}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 15l7-7 7 7"
+                        />
+                      </svg>
+                      {netVotes}
                     </span>
                   </div>
                 </div>
