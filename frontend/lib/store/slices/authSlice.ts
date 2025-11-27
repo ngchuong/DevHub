@@ -6,8 +6,6 @@ import {
 import {
   apiClient,
   type User,
-  type LoginDto,
-  type RegisterDto,
 } from "../../api";
 
 interface AuthState {
@@ -25,34 +23,6 @@ const initialState: AuthState = {
 };
 
 // Async thunks
-export const loginUser = createAsyncThunk(
-  "auth/login",
-  async (credentials: LoginDto, { rejectWithValue }) => {
-    try {
-      const response = await apiClient.login(credentials);
-      return response.user;
-    } catch (error) {
-      return rejectWithValue(
-        error instanceof Error ? error.message : "Login failed"
-      );
-    }
-  }
-);
-
-export const registerUser = createAsyncThunk(
-  "auth/register",
-  async (userData: RegisterDto, { rejectWithValue }) => {
-    try {
-      const response = await apiClient.register(userData);
-      return response.user;
-    } catch (error) {
-      return rejectWithValue(
-        error instanceof Error ? error.message : "Registration failed"
-      );
-    }
-  }
-);
-
 export const fetchCurrentUser = createAsyncThunk(
   "auth/fetchCurrentUser",
   async (_, { rejectWithValue }) => {
@@ -94,42 +64,6 @@ const authSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // Login
-    builder
-      .addCase(loginUser.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(loginUser.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.user = action.payload;
-        state.isAuthenticated = true;
-        state.error = null;
-      })
-      .addCase(loginUser.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-        state.isAuthenticated = false;
-      });
-
-    // Register
-    builder
-      .addCase(registerUser.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(registerUser.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.user = action.payload;
-        state.isAuthenticated = true;
-        state.error = null;
-      })
-      .addCase(registerUser.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-        state.isAuthenticated = false;
-      });
-
     // Fetch current user
     builder
       .addCase(fetchCurrentUser.pending, (state) => {

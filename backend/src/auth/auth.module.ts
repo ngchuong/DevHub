@@ -3,7 +3,6 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { GitHubStrategy } from './strategies/github.strategy';
@@ -31,11 +30,7 @@ const isGitHubOAuthConfigured = () => {
 
 // Build providers array conditionally
 const buildProviders = () => {
-  const providers: any[] = [
-    AuthService,
-    LocalStrategy,
-    JwtStrategy,
-  ];
+  const providers: any[] = [AuthService, JwtStrategy];
 
   if (isGoogleOAuthConfigured()) {
     providers.push(GoogleStrategy);
@@ -53,7 +48,7 @@ const buildProviders = () => {
     PassportModule,
     JwtModule.register({
       secret: JWT_SECRET,
-      signOptions: { expiresIn: '7d' }, // Token expires in 7 days
+      signOptions: { expiresIn: '2h' }, // Token expires in 2 hours for better security
     }),
     UsersModule,
   ],

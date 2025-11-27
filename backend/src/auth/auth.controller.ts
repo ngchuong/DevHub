@@ -2,7 +2,6 @@ import {
   Controller,
   Post,
   Get,
-  Body,
   UseGuards,
   Request,
   HttpCode,
@@ -10,8 +9,6 @@ import {
   Res,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { RegisterDto } from './dto/register.dto';
-import { LocalAuthGuard } from './guards/local-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { GitHubAuthGuard } from './guards/github-auth.guard';
 import { AuthenticatedGuard } from './guards/authenticated.guard';
@@ -22,29 +19,6 @@ import { Public } from '../common/decorators/public.decorator';
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
-
-  @Post('register')
-  @HttpCode(HttpStatus.CREATED)
-  async register(@Body() registerDto: RegisterDto) {
-    const result = await this.authService.register(registerDto);
-    return {
-      ...result,
-      message: 'User registered successfully',
-    };
-  }
-
-  @UseGuards(LocalAuthGuard)
-  @Post('login')
-  @HttpCode(HttpStatus.OK)
-  async login(@Request() req: { user: any }) {
-    // User is already authenticated by LocalAuthGuard
-    // req.user is set by Passport after successful authentication
-    const result = await this.authService.generateTokenForOAuthUser(req.user);
-    return {
-      ...result,
-      message: 'Login successful',
-    };
-  }
 
   @Public()
   @Post('logout')

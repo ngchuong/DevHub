@@ -1,3 +1,5 @@
+import { isTokenExpired } from "../utils";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 /**
@@ -13,7 +15,15 @@ export class BaseApiClient {
 
   getToken(): string | null {
     if (typeof window === "undefined") return null;
-    return localStorage.getItem(this.tokenKey);
+    const token = localStorage.getItem(this.tokenKey);
+
+    // Check if token is expired and remove it if so
+    if (token && isTokenExpired(token)) {
+      this.removeToken();
+      return null;
+    }
+
+    return token;
   }
 
   setToken(token: string): void {
@@ -24,6 +34,10 @@ export class BaseApiClient {
   removeToken(): void {
     if (typeof window === "undefined") return;
     localStorage.removeItem(this.tokenKey);
+    // Dispatch custom event for session timeout
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("token-expired"));
+    }
   }
 
   protected async request<T>(
@@ -82,4 +96,3 @@ export class BaseApiClient {
     }
   }
 }
-

@@ -20,12 +20,6 @@ class ApiClient extends BaseApiClient {
 
   // Convenience methods for backward compatibility
   // Auth methods
-  login!: (
-    loginDto: Parameters<AuthApi["login"]>[0]
-  ) => ReturnType<AuthApi["login"]>;
-  register!: (
-    registerDto: Parameters<AuthApi["register"]>[0]
-  ) => ReturnType<AuthApi["register"]>;
   logout!: () => ReturnType<AuthApi["logout"]>;
   getCurrentUser!: () => ReturnType<AuthApi["getCurrentUser"]>;
 
@@ -87,8 +81,6 @@ class ApiClient extends BaseApiClient {
     this.users = new UsersApi(baseUrl);
 
     // Initialize convenience methods after instance properties
-    this.login = this.auth.login.bind(this.auth);
-    this.register = this.auth.register.bind(this.auth);
     this.logout = this.auth.logout.bind(this.auth);
     this.getCurrentUser = this.auth.getCurrentUser.bind(this.auth);
 
