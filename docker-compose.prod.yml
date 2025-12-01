@@ -23,7 +23,7 @@ services:
   backend:
     build:
       context: ./backend
-      # Uses default Dockerfile (production)
+      dockerfile: Dockerfile.prod
     container_name: devhub_backend
     restart: unless-stopped
     depends_on:
@@ -31,6 +31,10 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: "postgresql://admin:secret@postgres:5432/devhub_db"
+      FRONTEND_URL: "http://localhost:3001"
+      PORT: "3000"
+      NODE_ENV: "production"
+      JWT_SECRET: "devhub-jwt-secret-key-at-least-32-characters-long-for-production"
     ports:
       - "3000:3000"
     # No volumes in production - code is baked into image
@@ -38,6 +42,8 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:3000
       # Uses default Dockerfile (production)
     container_name: devhub_frontend
     restart: unless-stopped
@@ -49,6 +55,8 @@ services:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
       - NEXT_PUBLIC_API_URL=http://localhost:3000
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
     # No volumes in production - code is baked into image
 
 volumes:

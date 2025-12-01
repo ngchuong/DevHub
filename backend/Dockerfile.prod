@@ -1,0 +1,49 @@
+FROM node:20-alpine AS base
+
+# Install dependencies only when needed
+FROM base AS deps
+WORKDIR /usr/src/app
+
+# Install dependencies
+COPY package.json yarn.lock ./
+RUN yarn install --frozen-lockfile
+
+# Rebuild the source code only when needed
+FROM base AS builder
+WORKDIR /usr/src/app
+COPY --from=deps /usr/src/app/node_modules ./node_modules
+COPY . .
+
+# Generate Prisma Client
+RUN yarn prisma generate
+
+# Build the application
+RUN yarn build
+
+# Production image
+FROM base AS runner
+WORKDIR /usr/src/app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# Create a non-root user
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nestjs
+
+# Copy necessary files
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/dist ./dist
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/node_modules ./node_modules
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/package.json ./package.json
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/prisma ./prisma
+
+# Create logs and uploads directories with proper permissions
+RUN mkdir -p logs uploads && chown -R nestjs:nodejs logs uploads
+
+USER nestjs
+
+EXPOSE 3000
+
+# Start the application
+CMD ["node", "dist/src/main.js"]
+
