@@ -68,10 +68,45 @@ export class BaseApiClient {
       if (response.status === 401) {
         this.removeToken();
       }
-      const error = await response.json().catch(() => ({
-        message: response.statusText,
-      }));
-      throw new Error(error.message || "An error occurred");
+
+      // Parse error response safely
+      let errorMessage = "An error occurred";
+      try {
+        const error = await response.json();
+        // Don't expose detailed error messages in production
+        if (process.env.NODE_ENV === "development") {
+          errorMessage = error.message || response.statusText;
+        } else {
+          // In production, use generic messages based on status
+          switch (response.status) {
+            case 400:
+              errorMessage = "Invalid request. Please check your input.";
+              break;
+            case 401:
+              errorMessage = "Authentication required. Please log in.";
+              break;
+            case 403:
+              errorMessage = "You don't have permission to perform this action.";
+              break;
+            case 404:
+              errorMessage = "Resource not found.";
+              break;
+            case 429:
+              errorMessage = "Too many requests. Please try again later.";
+              break;
+            case 500:
+              errorMessage = "Server error. Please try again later.";
+              break;
+            default:
+              errorMessage = "An error occurred. Please try again.";
+          }
+        }
+      } catch {
+        // If JSON parsing fails, use status text or generic message
+        errorMessage = response.statusText || "An error occurred";
+      }
+
+      throw new Error(errorMessage);
     }
 
     // Handle empty response (204 No Content)

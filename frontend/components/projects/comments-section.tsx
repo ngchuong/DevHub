@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { SafeContent } from "@/components/ui/safe-content";
 import { apiClient, type Comment, type User } from "@/lib/api";
 import Image from "next/image";
 
@@ -125,7 +126,11 @@ export function CommentsSection({
                       })}
                     </span>
                   </div>
-                  <p className="text-sm whitespace-pre-wrap">{comment.content}</p>
+                  <SafeContent
+                    content={comment.content}
+                    className="text-sm whitespace-pre-wrap break-words"
+                    preserveLineBreaks
+                  />
                 </div>
               </div>
             ))
