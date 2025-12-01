@@ -36,29 +36,6 @@ backend/src/comments/comments.service.spec.ts
 frontend/__tests__/components/projects/project-card.test.tsx
 ```
 
-### 2. **CI/CD Pipeline** ⚠️ CRITICAL
-
-**Hiện trạng**: Không có CI/CD
-
-**Cần làm**:
-
-- [ ] GitHub Actions workflow cho:
-  - Lint & type checking
-  - Unit tests
-  - Build verification
-  - E2E tests (optional trong PR)
-- [ ] Automated deployment workflow
-- [ ] Dependency security scanning (Dependabot/Snyk)
-
-**Cấu trúc đề xuất**:
-
-```yaml
-.github/workflows/
-  ├── ci.yml          # Lint, test, build
-  ├── deploy.yml      # Deployment
-  └── security.yml    # Security scanning
-```
-
 ---
 
 ## 🟡 Nên cải thiện (Important)

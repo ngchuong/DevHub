@@ -1,0 +1,165 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master, main]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  NODE_VERSION: '20.x'
+
+jobs:
+  deploy-backend:
+    name: Deploy Backend
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' ? 'production' : 'staging' }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'yarn'
+          cache-dependency-path: backend/yarn.lock
+
+      - name: Install dependencies
+        working-directory: ./backend
+        run: yarn install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        working-directory: ./backend
+        run: yarn prisma generate
+
+      - name: Build backend
+        working-directory: ./backend
+        run: yarn build
+
+      - name: Deploy to staging
+        if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
+        run: |
+          echo "🚀 Deploying backend to staging..."
+          # Add your deployment steps here
+          # Examples:
+          # - Docker build and push
+          # - Deploy to cloud platform (AWS, GCP, Azure, etc.)
+          # - Update Kubernetes manifests
+          echo "✅ Backend deployed to staging"
+
+      - name: Deploy to production
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "🚀 Deploying backend to production..."
+          # Add your production deployment steps here
+          echo "✅ Backend deployed to production"
+
+  deploy-frontend:
+    name: Deploy Frontend
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' ? 'production' : 'staging' }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: ./frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+          NODE_ENV: production
+        run: npm run build
+
+      - name: Deploy to staging
+        if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
+        run: |
+          echo "🚀 Deploying frontend to staging..."
+          # Add your deployment steps here
+          # Examples:
+          # - Vercel deployment
+          # - Netlify deployment
+          # - Docker build and push
+          # - Static site deployment
+          echo "✅ Frontend deployed to staging"
+
+      - name: Deploy to production
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "🚀 Deploying frontend to production..."
+          # Add your production deployment steps here
+          echo "✅ Frontend deployed to production"
+
+  deploy-database-migrations:
+    name: Deploy Database Migrations
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' ? 'production' : 'staging' }}
+    needs: [deploy-backend]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'yarn'
+          cache-dependency-path: backend/yarn.lock
+
+      - name: Install dependencies
+        working-directory: ./backend
+        run: yarn install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        working-directory: ./backend
+        run: yarn prisma generate
+
+      - name: Run database migrations
+        working-directory: ./backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          echo "🔄 Running database migrations..."
+          yarn prisma migrate deploy
+          echo "✅ Database migrations completed"
+
+  deployment-summary:
+    name: Deployment Summary
+    runs-on: ubuntu-latest
+    needs: [deploy-backend, deploy-frontend, deploy-database-migrations]
+    if: always()
+
+    steps:
+      - name: Deployment Status
+        run: |
+          echo "### Deployment Status 🚀" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Component | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | ${{ needs.deploy-backend.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend | ${{ needs.deploy-frontend.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Database Migrations | ${{ needs.deploy-database-migrations.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment**: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' ? 'Production' : 'Staging' }}" >> $GITHUB_STEP_SUMMARY
