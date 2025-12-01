@@ -20,8 +20,7 @@ export class HttpLoggerMiddleware implements NestMiddleware {
 
     // Log request start (optional, only in debug mode)
     if (process.env.LOG_LEVEL === 'debug') {
-      this.logger.debug({
-        message: `Incoming request: ${req.method} ${req.url}`,
+      this.logger.log('debug', `Incoming request: ${req.method} ${req.url}`, {
         requestId,
         method: req.method,
         url: req.url,
@@ -49,21 +48,14 @@ export class HttpLoggerMiddleware implements NestMiddleware {
       };
 
       // Log based on status code
+      const logMessage = `${req.method} ${req.url} ${statusCode} - ${duration}ms`;
+
       if (statusCode >= 500) {
-        this.logger.error({
-          message: `${req.method} ${req.url} ${statusCode} - ${duration}ms`,
-          ...logData,
-        });
+        this.logger.log('error', logMessage, logData);
       } else if (statusCode >= 400) {
-        this.logger.warn({
-          message: `${req.method} ${req.url} ${statusCode} - ${duration}ms`,
-          ...logData,
-        });
+        this.logger.log('warn', logMessage, logData);
       } else {
-        this.logger.info({
-          message: `${req.method} ${req.url} ${statusCode} - ${duration}ms`,
-          ...logData,
-        });
+        this.logger.log('info', logMessage, logData);
       }
     });
 
