@@ -69,7 +69,9 @@ export function PostListItem({
               alt={project.title}
               fill
               className="object-cover"
-              unoptimized
+              loading="lazy"
+              sizes="(max-width: 768px) 100vw, 256px"
+              quality={80}
             />
           </div>
         )}

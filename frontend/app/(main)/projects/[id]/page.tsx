@@ -168,7 +168,9 @@ export default function ViewProjectPage() {
                                 alt={project.title}
                                 fill
                                 className="object-cover"
-                                unoptimized
+                                loading="lazy"
+                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 1200px"
+                                quality={85}
                             />
                         </div>
                     )}

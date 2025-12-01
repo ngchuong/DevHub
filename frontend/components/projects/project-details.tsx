@@ -64,7 +64,9 @@ export function ProjectDetails({
             alt={project.title}
             fill
             className="object-cover"
-            unoptimized
+            loading="lazy"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 1200px"
+            quality={85}
           />
         </div>
       )}
@@ -117,7 +119,9 @@ export function ProjectDetails({
                 alt={project.author.username}
                 fill
                 className="object-cover"
-                unoptimized
+                loading="lazy"
+                sizes="48px"
+                quality={75}
               />
             </div>
           )}

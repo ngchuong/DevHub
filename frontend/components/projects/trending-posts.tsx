@@ -51,7 +51,9 @@ export function TrendingPosts({ projects }: TrendingPostsProps) {
                       alt={project.title}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform"
-                      unoptimized
+                      loading="lazy"
+                      sizes="64px"
+                      quality={75}
                     />
                   </div>
                 )}

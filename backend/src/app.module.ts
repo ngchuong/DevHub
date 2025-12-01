@@ -11,6 +11,7 @@ import { BookmarksModule } from './bookmarks/bookmarks.module';
 import { CommentsModule } from './comments/comments.module';
 import { LoggerModule } from './common/logger/logger.module';
 import { CacheModule } from './common/cache/cache.module';
+import { ImageModule } from './common/image/image.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -21,6 +22,8 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
     LoggerModule,
     // Cache module - Global Redis cache for the application
     CacheModule,
+    // Image module - Image processing and optimization
+    ImageModule,
     // Rate limiting: Protect against brute force and DDoS attacks
     ThrottlerModule.forRoot([
       {

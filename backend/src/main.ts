@@ -5,6 +5,8 @@ import helmet from 'helmet';
 import { validateEnv } from './config/env.validation';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
 
 const passport = require('passport');
 
@@ -12,8 +14,14 @@ async function bootstrap() {
   // Validate environment variables before starting
   validateEnv();
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true, // Buffer logs until Winston is ready
+  });
+
+  // Serve static files from uploads directory
+  const uploadDir = process.env.UPLOAD_DIR || './uploads';
+  app.useStaticAssets(join(process.cwd(), uploadDir), {
+    prefix: '/uploads',
   });
 
   // Use Winston logger instead of default NestJS logger
@@ -71,6 +79,7 @@ async function bootstrap() {
     .addTag('posts', 'Public project endpoints')
     .addTag('comments', 'Comment endpoints')
     .addTag('bookmarks', 'Bookmark endpoints')
+    .addTag('images', 'Image upload and optimization endpoints')
     .addBearerAuth(
       {
         type: 'http',

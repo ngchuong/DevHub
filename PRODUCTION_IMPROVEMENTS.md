@@ -13,52 +13,29 @@ Tài liệu này liệt kê các cải thiện cần thiết để đưa DevHub 
 
 ---
 
-## 🔴 Cần cải thiện ngay (Critical)
-
-### 1. **Testing** ⚠️ CRITICAL
-
-**Hiện trạng**: Chỉ có 1 file test (`app.controller.spec.ts`) và 1 E2E test cơ bản.
-
-**Cần làm**:
-
-- [ ] Unit tests cho các services quan trọng (auth, projects, users, comments)
-- [ ] Integration tests cho các API endpoints
-- [ ] E2E tests cho user flows chính (login, tạo project, vote, comment)
-- [ ] Frontend tests với React Testing Library
-- [ ] Test coverage target: >70% cho backend, >60% cho frontend
-
-**Ví dụ cần test**:
-
-```
-backend/src/auth/auth.service.spec.ts
-backend/src/projects/projects.service.spec.ts
-backend/src/comments/comments.service.spec.ts
-frontend/__tests__/components/projects/project-card.test.tsx
-```
-
----
-
 ## 🟡 Nên cải thiện (Important)
 
 ### 6. **Performance**
 
 **Cần làm**:
 
-- [ ] Caching strategy (Redis)
-  - Cache popular projects (1 hour TTL)
-  - Cache vote counts (5 minutes TTL)
-  - Cache user profiles (15 minutes TTL)
-- [ ] Image optimization:
-  - CDN cho thumbnails
-  - Image compression
-  - Lazy loading images
-- [ ] Database indexes optimization:
+- [x] Caching strategy (Redis) ✅
+  - Cache popular projects (1 hour TTL) ✅
+  - Cache vote counts (5 minutes TTL) ✅
+  - Cache user profiles (15 minutes TTL) ✅
+- [x] Image optimization: ✅
+  - CDN cho thumbnails (CDN-ready, chỉ cần config env variable) ✅
+  - Image compression (Sharp, WebP conversion) ✅
+  - Lazy loading images (Next.js Image component) ✅
+- [x] Database indexes optimization: ✅
   ```sql
-  -- Cần thêm indexes cho:
-  CREATE INDEX idx_project_created_at ON "Project"(created_at DESC);
-  CREATE INDEX idx_project_author_created ON "Project"(author_id, created_at DESC);
-  CREATE INDEX idx_comment_project_created ON "Comment"(project_id, created_at DESC);
-  CREATE INDEX idx_vote_project_value ON "ProjectVote"(project_id, value);
+  -- Đã thêm indexes:
+  CREATE INDEX "Project_createdAt_idx" ON "Project"(created_at DESC); ✅
+  CREATE INDEX "Project_authorId_createdAt_idx" ON "Project"(author_id, created_at DESC); ✅
+  CREATE INDEX "Comment_projectId_createdAt_idx" ON "Comment"(project_id, created_at DESC); ✅
+  CREATE INDEX "ProjectVote_projectId_idx" ON "ProjectVote"(project_id); ✅
+  CREATE INDEX "ProjectVote_userId_idx" ON "ProjectVote"(user_id); ✅
+  -- Và nhiều indexes khác cho optimization
   ```
 - [ ] Frontend optimization:
   - Code splitting
