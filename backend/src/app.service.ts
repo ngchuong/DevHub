@@ -18,10 +18,11 @@ export class AppService {
         userCount,
       };
     } catch (error) {
+      // Don't expose error details - log internally if needed
       return {
         status: 'error',
         message: 'Database connection failed',
-        error: error.message,
+        // Don't expose error.message in production
       };
     }
   }

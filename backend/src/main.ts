@@ -1,11 +1,32 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
+import helmet from 'helmet';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { validateEnv } from './config/env.validation';
 
 const passport = require('passport');
 
 async function bootstrap() {
+  // Validate environment variables before starting
+  validateEnv();
+
   const app = await NestFactory.create(AppModule);
+
+  // Security: Helmet helps protect against common web vulnerabilities
+  app.use(
+    helmet({
+      crossOriginEmbedderPolicy: false, // Allow embedding if needed
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          scriptSrc: ["'self'"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+        },
+      },
+    }),
+  );
 
   // Initialize Passport (no session needed for JWT)
   app.use(passport.initialize());
@@ -21,6 +42,9 @@ async function bootstrap() {
       },
     }),
   );
+
+  // Global exception filter for better error handling
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   // Enable CORS
   app.enableCors({
