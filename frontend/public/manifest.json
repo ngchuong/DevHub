@@ -1,0 +1,42 @@
+{
+  "name": "DevHub",
+  "short_name": "DevHub",
+  "description": "Developer Hub - Connect, Share, and Grow",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["developer", "social", "productivity"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "View Posts",
+      "short_name": "Posts",
+      "description": "Browse all projects",
+      "url": "/posts",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "My Projects",
+      "short_name": "Projects",
+      "description": "View your projects",
+      "url": "/projects",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

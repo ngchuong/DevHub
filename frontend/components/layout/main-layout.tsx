@@ -2,9 +2,15 @@
 
 import { Header } from "./header";
 import { Footer } from "./footer";
-import { SessionTimeoutWarning } from "./session-timeout-warning";
+import dynamic from "next/dynamic";
 import { useSessionTimeout } from "@/hooks/use-session-timeout";
 import { apiClient } from "@/lib/api";
+
+// Code splitting: Lazy load SessionTimeoutWarning (only needed when authenticated)
+const SessionTimeoutWarning = dynamic(
+  () => import("./session-timeout-warning").then((mod) => ({ default: mod.SessionTimeoutWarning })),
+  { ssr: false }
+);
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   // Only enable session timeout if user is authenticated

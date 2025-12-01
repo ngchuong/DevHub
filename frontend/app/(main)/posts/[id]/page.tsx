@@ -9,9 +9,19 @@ import {
     type User,
     type VoteResponse,
 } from "@/lib/api";
-import { ProjectDetails } from "@/components/projects/project-details";
-import { CommentsSection } from "@/components/projects/comments-section";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
+
+// Code splitting: Lazy load heavy components
+const ProjectDetails = dynamic(
+  () => import("@/components/projects/project-details").then((mod) => ({ default: mod.ProjectDetails })),
+  { loading: () => <div className="text-center py-8 text-muted-foreground">Loading project details...</div> }
+);
+
+const CommentsSection = dynamic(
+  () => import("@/components/projects/comments-section").then((mod) => ({ default: mod.CommentsSection })),
+  { loading: () => <div className="text-center py-8 text-muted-foreground">Loading comments...</div> }
+);
 
 export default function PostDetailPage() {
     const params = useParams();
