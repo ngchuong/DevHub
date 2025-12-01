@@ -4,13 +4,19 @@ import {
   ArgumentsHost,
   HttpException,
   HttpStatus,
-  Logger,
+  Injectable,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { Inject } from '@nestjs/common';
+import { Logger } from 'winston';
 
 @Catch()
+@Injectable()
 export class HttpExceptionFilter implements ExceptionFilter {
-  private readonly logger = new Logger(HttpExceptionFilter.name);
+  constructor(
+    @Inject(WINSTON_MODULE_NEST_PROVIDER) private readonly logger: Logger,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
@@ -21,6 +27,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       exception instanceof HttpException
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
+
+    // Get request ID from headers
+    const requestId = request.headers['x-request-id'] || 'unknown';
 
     // Extract message safely
     let message: string | object = 'Internal server error';
@@ -34,20 +43,37 @@ export class HttpExceptionFilter implements ExceptionFilter {
             : 'An error occurred';
     }
 
+    // Build log metadata
+    const logMetadata = {
+      requestId,
+      method: request.method,
+      url: request.url,
+      statusCode: status,
+      userId: (request as any).user?.id,
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    };
+
     // Log internal errors but don't expose details to client
     if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
-      this.logger.error(
-        `Internal Server Error: ${exception instanceof Error ? exception.message : 'Unknown error'}`,
-        exception instanceof Error ? exception.stack : undefined,
-        `${request.method} ${request.url}`,
-      );
+      const errorMessage = exception instanceof Error ? exception.message : 'Unknown error';
+      const stack = exception instanceof Error ? exception.stack : undefined;
+
+      this.logger.error({
+        message: `Internal Server Error: ${errorMessage}`,
+        ...logMetadata,
+        error: errorMessage,
+        stack,
+        context: 'HttpExceptionFilter',
+      });
       // Don't expose internal error details to client
       message = 'Internal server error';
     } else {
-      this.logger.warn(
-        `HTTP ${status}: ${typeof message === 'string' ? message : JSON.stringify(message)}`,
-        `${request.method} ${request.url}`,
-      );
+      this.logger.warn({
+        message: `HTTP ${status}: ${typeof message === 'string' ? message : JSON.stringify(message)}`,
+        ...logMetadata,
+        context: 'HttpExceptionFilter',
+      });
     }
 
     response.status(status).json({
@@ -55,6 +81,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
       path: request.url,
       message,
+      requestId,
     });
   }
 }

@@ -2,8 +2,8 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import helmet from 'helmet';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { validateEnv } from './config/env.validation';
+import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 
 const passport = require('passport');
 
@@ -11,7 +11,13 @@ async function bootstrap() {
   // Validate environment variables before starting
   validateEnv();
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true, // Buffer logs until Winston is ready
+  });
+
+  // Use Winston logger instead of default NestJS logger
+  const logger = app.get(WINSTON_MODULE_NEST_PROVIDER);
+  app.useLogger(logger);
 
   // Security: Helmet helps protect against common web vulnerabilities
   app.use(
@@ -43,8 +49,7 @@ async function bootstrap() {
     }),
   );
 
-  // Global exception filter for better error handling
-  app.useGlobalFilters(new HttpExceptionFilter());
+  // Global exception filter is registered in AppModule as APP_FILTER provider
 
   // Enable CORS
   app.enableCors({
@@ -52,8 +57,10 @@ async function bootstrap() {
     credentials: false, // Not needed for JWT
   });
 
-  await app.listen(process.env.PORT ?? 3000);
-  console.log('Server started on http://0.0.0.0:3000');
+  const port = process.env.PORT ?? 3000;
+  await app.listen(port);
+  logger.log(`Server started on http://0.0.0.0:${port}`, 'Bootstrap');
+  logger.log(`Environment: ${process.env.NODE_ENV || 'development'}`, 'Bootstrap');
 }
 bootstrap().catch((error) => {
   console.error('Error starting server:', error);
