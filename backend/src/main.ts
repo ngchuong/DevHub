@@ -4,6 +4,7 @@ import { AppModule } from './app.module';
 import helmet from 'helmet';
 import { validateEnv } from './config/env.validation';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 const passport = require('passport');
 
@@ -57,9 +58,48 @@ async function bootstrap() {
     credentials: false, // Not needed for JWT
   });
 
+  // Swagger API Documentation
+  const config = new DocumentBuilder()
+    .setTitle('DevHub API')
+    .setDescription(
+      'RESTful API documentation for DevHub - A platform for developers to share and discover projects',
+    )
+    .setVersion('1.0')
+    .addTag('auth', 'Authentication endpoints')
+    .addTag('users', 'User management endpoints')
+    .addTag('projects', 'Project management endpoints (authenticated)')
+    .addTag('posts', 'Public project endpoints')
+    .addTag('comments', 'Comment endpoints')
+    .addTag('bookmarks', 'Bookmark endpoints')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        name: 'JWT',
+        description: 'Enter JWT token',
+        in: 'header',
+      },
+      'JWT-auth', // This name here is important for matching up with @ApiBearerAuth() in your controller!
+    )
+    .addServer('http://localhost:3000', 'Development server')
+    .addServer('https://api.devhub.example.com', 'Production server')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document, {
+    swaggerOptions: {
+      persistAuthorization: true, // Keep authorization token after page refresh
+      tagsSorter: 'alpha',
+      operationsSorter: 'alpha',
+    },
+    customSiteTitle: 'DevHub API Documentation',
+  });
+
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
   logger.log(`Server started on http://0.0.0.0:${port}`, 'Bootstrap');
+  logger.log(`Swagger documentation available at http://0.0.0.0:${port}/api`, 'Bootstrap');
   logger.log(`Environment: ${process.env.NODE_ENV || 'development'}`, 'Bootstrap');
 }
 bootstrap().catch((error) => {

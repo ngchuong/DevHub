@@ -12,6 +12,6 @@ import { AppLogger } from './logger.service';
 @Module({
   imports: [WinstonModule.forRoot(winstonConfig)],
   providers: [AppLogger],
-  exports: [AppLogger, WinstonModule],
+  exports: [AppLogger],
 })
 export class LoggerModule {}

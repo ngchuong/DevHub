@@ -42,6 +42,12 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: "postgresql://admin:secret@postgres:5432/devhub_db"
+      JWT_SECRET: "devhub-jwt-secret-key-at-least-32-characters-long-for-development"
+      FRONTEND_URL: "http://localhost:3001"
+      PORT: "3000"
+      NODE_ENV: "development"
+      LOG_LEVEL: "debug"
+      LOG_TO_FILE: "false"
     ports:
       - "3000:3000"
     volumes:

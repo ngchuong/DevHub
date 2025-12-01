@@ -59,19 +59,6 @@ frontend/__tests__/components/projects/project-card.test.tsx
   └── security.yml    # Security scanning
 ```
 
-### 3. **Logging & Monitoring** ⚠️ CRITICAL
-
-**Hiện trạng**: Chỉ dùng NestJS Logger cơ bản (console.log)
-
-**Cần làm**:
-
-- [ ] Structured logging với Winston hoặc Pino
-- [ ] Log aggregation (ELK, Datadog, hoặc CloudWatch)
-- [ ] Request ID tracking cho mọi request
-- [ ] APM (Application Performance Monitoring)
-- [ ] Error tracking (Sentry, Rollbar)
-- [ ] Health check endpoint (`/health`)
-
 ### 4. **Database Optimization**
 
 **Hiện trạng**:
@@ -90,17 +77,6 @@ frontend/__tests__/components/projects/project-card.test.tsx
   - Composite indexes cho filter queries
 - [ ] Connection pooling configuration
 - [ ] Database read replicas cho scale
-
-### 5. **API Documentation**
-
-**Hiện trạng**: Không có API documentation
-
-**Cần làm**:
-
-- [ ] Swagger/OpenAPI documentation
-- [ ] API versioning (`/api/v1/...`)
-- [ ] Postman collection
-- [ ] API rate limit documentation
 
 ---
 

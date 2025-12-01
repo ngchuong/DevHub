@@ -11,6 +11,13 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { ProjectsService } from './projects.service';
 import { ProjectResponseDto } from './dto/project-response.dto';
 import { ProjectsQueryDto } from './dto/projects-query.dto';
@@ -22,6 +29,7 @@ import { JWT_SECRET } from '../auth/constants/jwt.constants';
 import { VoteProjectDto } from './dto/vote-project.dto';
 import { AuthenticatedGuard } from '../auth/guards/authenticated.guard';
 
+@ApiTags('posts')
 @Controller('posts')
 export class PostsController {
   constructor(
@@ -48,6 +56,12 @@ export class PostsController {
 
   @Get()
   @Public()
+  @ApiOperation({ summary: 'Get all public projects (posts)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns paginated list of public projects',
+    type: PaginatedProjectsResponseDto,
+  })
   async findAll(
     @Request() req: ExpressRequest,
     @Query() query: ProjectsQueryDto,
@@ -58,6 +72,14 @@ export class PostsController {
 
   @Get(':id')
   @Public()
+  @ApiOperation({ summary: 'Get a public project by ID' })
+  @ApiParam({ name: 'id', description: 'Project ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns project details',
+    type: ProjectResponseDto,
+  })
+  @ApiResponse({ status: 404, description: 'Project not found' })
   async findOne(
     @Request() req: ExpressRequest,
     @Param('id') id: string,
@@ -77,6 +99,18 @@ export class PostsController {
   @Post(':id/view')
   @HttpCode(HttpStatus.OK)
   @Public()
+  @ApiOperation({ summary: 'Increment project view count' })
+  @ApiParam({ name: 'id', description: 'Project ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'View count incremented',
+    schema: {
+      type: 'object',
+      properties: {
+        viewCount: { type: 'number', example: 42 },
+      },
+    },
+  })
   async incrementView(@Param('id') id: string): Promise<{ viewCount: number }> {
     const viewCount = await this.projectsService.incrementViewCount(id);
     return { viewCount };
@@ -84,6 +118,23 @@ export class PostsController {
 
   @Post(':id/vote')
   @UseGuards(AuthenticatedGuard)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Vote on a project (upvote or downvote)' })
+  @ApiParam({ name: 'id', description: 'Project ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Vote recorded successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        upvoteCount: { type: 'number', example: 10 },
+        downvoteCount: { type: 'number', example: 2 },
+        userVote: { type: 'string', enum: ['up', 'down', null], example: 'up' },
+      },
+    },
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Project not found' })
   async voteOnProject(
     @Request() req: { user: any },
     @Param('id') id: string,

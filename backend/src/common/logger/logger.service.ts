@@ -1,5 +1,6 @@
-import { Injectable, LoggerService } from '@nestjs/common';
-import { WinstonLogger } from 'nest-winston';
+import { Injectable, LoggerService, Inject } from '@nestjs/common';
+import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { Logger } from 'winston';
 
 /**
  * Custom logger service that wraps Winston logger
@@ -7,7 +8,9 @@ import { WinstonLogger } from 'nest-winston';
  */
 @Injectable()
 export class AppLogger implements LoggerService {
-  constructor(private readonly winston: WinstonLogger) {}
+  constructor(
+    @Inject(WINSTON_MODULE_NEST_PROVIDER) private readonly winston: Logger,
+  ) {}
 
   log(message: any, context?: string): void {
     this.winston.log(message, context);
@@ -22,11 +25,19 @@ export class AppLogger implements LoggerService {
   }
 
   debug(message: any, context?: string): void {
-    this.winston.debug(message, context);
+    if (this.winston.debug) {
+      this.winston.debug(message, context);
+    } else {
+      this.winston.log(message, context);
+    }
   }
 
   verbose(message: any, context?: string): void {
-    this.winston.verbose(message, context);
+    if (this.winston.verbose) {
+      this.winston.verbose(message, context);
+    } else {
+      this.winston.log(message, context);
+    }
   }
 
   /**
@@ -64,12 +75,22 @@ export class AppLogger implements LoggerService {
         context: 'Database',
       });
     } else {
-      this.winston.debug({
-        message: 'Database query executed',
-        query,
-        duration,
-        context: 'Database',
-      });
+      if (this.winston.debug) {
+        this.winston.debug({
+          message: 'Database query executed',
+          query,
+          duration,
+          context: 'Database',
+        });
+      } else {
+        this.winston.log({
+          level: 'debug',
+          message: 'Database query executed',
+          query,
+          duration,
+          context: 'Database',
+        });
+      }
     }
   }
 }

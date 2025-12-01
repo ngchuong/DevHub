@@ -8,6 +8,13 @@ import {
   HttpStatus,
   Res,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiExcludeEndpoint,
+} from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { GitHubAuthGuard } from './guards/github-auth.guard';
@@ -16,6 +23,7 @@ import { UserResponseDto } from '../users/dto/user-response.dto';
 import type { Response } from 'express';
 import { Public } from '../common/decorators/public.decorator';
 
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -23,6 +31,17 @@ export class AuthController {
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Logout user' })
+  @ApiResponse({
+    status: 200,
+    description: 'Logout successful',
+    schema: {
+      type: 'object',
+      properties: {
+        message: { type: 'string', example: 'Logout successful' },
+      },
+    },
+  })
   logout() {
     // With JWT, logout is handled client-side by removing the token
     // No server-side session to destroy
@@ -35,6 +54,14 @@ export class AuthController {
   @UseGuards(AuthenticatedGuard)
   @Get('me')
   @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Get current authenticated user' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns current user information',
+    type: UserResponseDto,
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getCurrentUser(@Request() req: { user: any }): UserResponseDto {
     // req.user is set by AuthenticatedGuard (JWT) from JWT token
     return new UserResponseDto(req.user);
@@ -43,6 +70,7 @@ export class AuthController {
   @Public()
   @Get('google')
   @UseGuards(GoogleAuthGuard)
+  @ApiExcludeEndpoint() // Exclude from Swagger as it redirects to OAuth provider
   async googleAuth() {
     // Initiates Google OAuth flow
   }
@@ -50,6 +78,7 @@ export class AuthController {
   @Public()
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
+  @ApiExcludeEndpoint() // Exclude from Swagger as it redirects to frontend
   async googleAuthCallback(
     @Request() req: { user: any },
     @Res() res: Response,
@@ -66,6 +95,7 @@ export class AuthController {
   @Public()
   @Get('github')
   @UseGuards(GitHubAuthGuard)
+  @ApiExcludeEndpoint() // Exclude from Swagger as it redirects to OAuth provider
   async githubAuth() {
     // Initiates GitHub OAuth flow
   }
@@ -73,6 +103,7 @@ export class AuthController {
   @Public()
   @Get('github/callback')
   @UseGuards(GitHubAuthGuard)
+  @ApiExcludeEndpoint() // Exclude from Swagger as it redirects to frontend
   async githubAuthCallback(
     @Request() req: { user: any },
     @Res() res: Response,

@@ -35,12 +35,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let message: string | object = 'Internal server error';
     if (exception instanceof HttpException) {
       const exceptionResponse = exception.getResponse();
-      message =
-        typeof exceptionResponse === 'string'
-          ? exceptionResponse
-          : typeof exceptionResponse === 'object' && 'message' in exceptionResponse
-            ? exceptionResponse.message
-            : 'An error occurred';
+      if (typeof exceptionResponse === 'string') {
+        message = exceptionResponse;
+      } else if (
+        typeof exceptionResponse === 'object' &&
+        exceptionResponse !== null &&
+        'message' in exceptionResponse
+      ) {
+        message = (exceptionResponse as { message: string | object }).message;
+      } else {
+        message = 'An error occurred';
+      }
     }
 
     // Build log metadata
