@@ -10,6 +10,7 @@ import { ProjectsModule } from './projects/projects.module';
 import { BookmarksModule } from './bookmarks/bookmarks.module';
 import { CommentsModule } from './comments/comments.module';
 import { LoggerModule } from './common/logger/logger.module';
+import { CacheModule } from './common/cache/cache.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -18,6 +19,8 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
   imports: [
     // Logger module - Global logger for the application
     LoggerModule,
+    // Cache module - Global Redis cache for the application
+    CacheModule,
     // Rate limiting: Protect against brute force and DDoS attacks
     ThrottlerModule.forRoot([
       {

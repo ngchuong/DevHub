@@ -32,6 +32,21 @@ services:
     depends_on:
       - postgres
 
+  redis:
+    image: redis:7-alpine
+    container_name: devhub_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   backend:
     build:
       context: ./backend
@@ -40,14 +55,21 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
-      DATABASE_URL: "postgresql://admin:secret@postgres:5432/devhub_db"
+      DATABASE_URL: "postgresql://admin:secret@postgres:5432/devhub_db?connection_limit=10&pool_timeout=20"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      REDIS_URL: "redis://redis:6379"
       JWT_SECRET: "devhub-jwt-secret-key-at-least-32-characters-long-for-development"
       FRONTEND_URL: "http://localhost:3001"
       PORT: "3000"
       NODE_ENV: "development"
       LOG_LEVEL: "debug"
       LOG_TO_FILE: "false"
+      CACHE_ENABLED: "true"
+      CACHE_TTL: "3600"
     ports:
       - "3000:3000"
     volumes:
@@ -81,3 +103,4 @@ services:
       - /app/.next
 volumes:
   postgres_data:
+  redis_data:

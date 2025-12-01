@@ -59,25 +59,6 @@ frontend/__tests__/components/projects/project-card.test.tsx
   └── security.yml    # Security scanning
 ```
 
-### 4. **Database Optimization**
-
-**Hiện trạng**:
-
-- Có pagination nhưng chưa có caching
-- Query optimization có thể cải thiện
-
-**Cần làm**:
-
-- [ ] Redis caching cho:
-  - Popular projects
-  - User profiles
-  - Vote counts
-- [ ] Database query optimization:
-  - Indexes cho search queries
-  - Composite indexes cho filter queries
-- [ ] Connection pooling configuration
-- [ ] Database read replicas cho scale
-
 ---
 
 ## 🟡 Nên cải thiện (Important)

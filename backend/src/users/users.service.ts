@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../common/cache/cache.service';
 import { UserResponseDto } from './dto/user-response.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 import { PaginatedResponseDto } from './dto/paginated-response.dto';
@@ -7,7 +8,12 @@ import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly CACHE_TTL_USER = 900; // 15 minutes
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+  ) {}
 
   async findAll(
     query: GetUsersQueryDto,
@@ -57,6 +63,13 @@ export class UsersService {
   }
 
   async findOne(id: string): Promise<UserResponseDto | null> {
+    // Try cache first
+    const cacheKey = `user:${id}`;
+    const cached = await this.cache.get<any>(cacheKey);
+    if (cached) {
+      return new UserResponseDto(cached);
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: {
@@ -74,7 +87,16 @@ export class UsersService {
       },
     });
 
-    return user ? new UserResponseDto(user) : null;
+    if (!user) {
+      return null;
+    }
+
+    const userDto = new UserResponseDto(user);
+    
+    // Cache user profile
+    await this.cache.set(cacheKey, user, this.CACHE_TTL_USER);
+
+    return userDto;
   }
 
   async update(userId: string, updateUserDto: UpdateUserDto): Promise<UserResponseDto> {
@@ -82,6 +104,9 @@ export class UsersService {
       where: { id: userId },
       data: updateUserDto,
     });
+
+    // Invalidate user cache
+    await this.cache.del(`user:${userId}`);
 
     return new UserResponseDto(user);
   }

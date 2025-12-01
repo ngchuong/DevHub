@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../common/cache/cache.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectResponseDto } from './dto/project-response.dto';
@@ -17,39 +18,89 @@ export class ProjectsService {
   private readonly DEFAULT_ITEMS_PER_PAGE = 20;
   private readonly MAX_ITEMS_PER_PAGE = 50;
 
-  constructor(private readonly prisma: PrismaService) {}
+  // Cache TTLs (in seconds)
+  private readonly CACHE_TTL_PROJECT = 3600; // 1 hour
+  private readonly CACHE_TTL_VOTE_COUNTS = 300; // 5 minutes
+  private readonly CACHE_TTL_POPULAR_PROJECTS = 3600; // 1 hour
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+  ) {}
 
   private async computeVoteCounts(projectIds: string[]) {
     if (!projectIds.length) {
-      return new Map<
-        string,
-        { upvoteCount: number; downvoteCount: number }
-      >();
+      return new Map<string, { upvoteCount: number; downvoteCount: number }>();
     }
 
+    // Try to get from cache first
+    const cacheKeys = projectIds.map((id) => `vote:counts:${id}`);
+    const cachedCounts: Map<
+      string,
+      { upvoteCount: number; downvoteCount: number }
+    > = new Map();
+    const uncachedIds: string[] = [];
+
+    // Check cache for each project
+    for (let i = 0; i < projectIds.length; i++) {
+      const cached = await this.cache.get<{
+        upvoteCount: number;
+        downvoteCount: number;
+      }>(cacheKeys[i]);
+      if (cached) {
+        cachedCounts.set(projectIds[i], cached);
+      } else {
+        uncachedIds.push(projectIds[i]);
+      }
+    }
+
+    // If all cached, return cached results
+    if (uncachedIds.length === 0) {
+      return cachedCounts;
+    }
+
+    // Fetch uncached vote counts from database
     const aggregates = await this.prisma.projectVote.groupBy({
       by: ['projectId'],
       where: {
-        projectId: { in: projectIds },
+        projectId: { in: uncachedIds },
       },
       _count: { _all: true },
       _sum: { value: true },
     });
 
-    const map = new Map<
-      string,
-      { upvoteCount: number; downvoteCount: number }
-    >();
-
+    // Process and cache results
     aggregates.forEach((aggregate) => {
       const total = aggregate._count._all ?? 0;
       const sum = aggregate._sum.value ?? 0;
       const upvoteCount = Math.max(Math.round((total + sum) / 2), 0);
       const downvoteCount = Math.max(total - upvoteCount, 0);
-      map.set(aggregate.projectId, { upvoteCount, downvoteCount });
+      const counts = { upvoteCount, downvoteCount };
+
+      cachedCounts.set(aggregate.projectId, counts);
+      // Cache individual vote counts (fire and forget)
+      void this.cache.set(
+        `vote:counts:${aggregate.projectId}`,
+        counts,
+        this.CACHE_TTL_VOTE_COUNTS,
+      );
     });
 
-    return map;
+    // Set cache for projects with no votes (0 counts)
+    uncachedIds.forEach((projectId) => {
+      if (!cachedCounts.has(projectId)) {
+        const zeroCounts = { upvoteCount: 0, downvoteCount: 0 };
+        cachedCounts.set(projectId, zeroCounts);
+        // Cache zero counts (fire and forget)
+        void this.cache.set(
+          `vote:counts:${projectId}`,
+          zeroCounts,
+          this.CACHE_TTL_VOTE_COUNTS,
+        );
+      }
+    });
+
+    return cachedCounts;
   }
 
   private async fetchUserVotes(
@@ -182,6 +233,9 @@ export class ProjectsService {
       },
     });
 
+    // Invalidate public projects cache
+    await this.cache.invalidate('projects:public:*');
+
     return new ProjectResponseDto({
       ...project,
       upvoteCount: 0,
@@ -244,7 +298,36 @@ export class ProjectsService {
     currentUserId?: string,
   ): Promise<PaginatedProjectsResponseDto> {
     const { itemsPerPage, currentPage, skip } = this.resolvePagination(query);
-    const where = this.buildSearchFilter(query?.search);
+    const searchQuery = query?.search || '';
+
+    // Build cache key based on query params
+    // Only cache if no search query (popular projects)
+    const cacheKey = searchQuery
+      ? null
+      : `projects:public:page:${currentPage}:limit:${itemsPerPage}`;
+
+    // Try cache for popular projects (no search)
+    if (cacheKey) {
+      const cached =
+        await this.cache.get<PaginatedProjectsResponseDto>(cacheKey);
+      if (cached) {
+        // Still need to enrich with user votes if authenticated
+        if (currentUserId && cached.data.length > 0) {
+          const projectIds = cached.data.map((p) => p.id);
+          const userVotesMap = await this.fetchUserVotes(
+            projectIds,
+            currentUserId,
+          );
+          cached.data = cached.data.map((project) => ({
+            ...project,
+            userVote: userVotesMap.get(project.id) ?? null,
+          }));
+        }
+        return cached;
+      }
+    }
+
+    const where = this.buildSearchFilter(searchQuery);
 
     const [projects, totalItems] = await Promise.all([
       this.prisma.project.findMany({
@@ -272,18 +355,38 @@ export class ProjectsService {
       currentUserId,
     );
 
-    return new PaginatedProjectsResponseDto(
+    const result = new PaginatedProjectsResponseDto(
       projectsWithVotes,
       totalItems,
       currentPage,
       itemsPerPage,
     );
+
+    // Cache popular projects (no search)
+    if (cacheKey) {
+      await this.cache.set(cacheKey, result, this.CACHE_TTL_POPULAR_PROJECTS);
+    }
+
+    return result;
   }
 
   async findOnePublic(
     id: string,
     currentUserId?: string,
   ): Promise<ProjectResponseDto> {
+    // Try cache first
+    const cacheKey = `project:${id}`;
+    const cached = await this.cache.get<any>(cacheKey);
+
+    if (cached) {
+      // Still need to enrich with user vote if authenticated
+      if (currentUserId) {
+        const userVotesMap = await this.fetchUserVotes([id], currentUserId);
+        cached.userVote = userVotesMap.get(id) ?? null;
+      }
+      return new ProjectResponseDto(cached);
+    }
+
     const project = await this.prisma.project.findUnique({
       where: { id },
       include: {
@@ -306,7 +409,16 @@ export class ProjectsService {
       currentUserId,
     );
 
-    return new ProjectResponseDto(projectWithVotes);
+    const result = new ProjectResponseDto(projectWithVotes);
+
+    // Cache project (without user vote as it's user-specific)
+    const cacheData = { ...projectWithVotes };
+    if (currentUserId) {
+      delete cacheData.userVote; // Don't cache user-specific data
+    }
+    await this.cache.set(cacheKey, cacheData, this.CACHE_TTL_PROJECT);
+
+    return result;
   }
 
   async incrementViewCount(id: string): Promise<number> {
@@ -406,6 +518,10 @@ export class ProjectsService {
       userId,
     );
 
+    // Invalidate cache for this project and public projects list
+    await this.cache.del(`project:${id}`);
+    await this.cache.invalidate('projects:public:*');
+
     return new ProjectResponseDto(projectWithVotes);
   }
 
@@ -477,6 +593,11 @@ export class ProjectsService {
     };
     const userVote = userVotesMap.get(projectId) ?? null;
 
+    // Invalidate vote counts cache and project cache
+    await this.cache.del(`vote:counts:${projectId}`);
+    await this.cache.del(`project:${projectId}`);
+    await this.cache.invalidate('projects:public:*');
+
     return {
       upvoteCount: stats.upvoteCount,
       downvoteCount: stats.downvoteCount,
@@ -503,5 +624,10 @@ export class ProjectsService {
     await this.prisma.project.delete({
       where: { id },
     });
+
+    // Invalidate all related caches
+    await this.cache.del(`project:${id}`);
+    await this.cache.del(`vote:counts:${id}`);
+    await this.cache.invalidate('projects:public:*');
   }
 }

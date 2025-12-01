@@ -8,9 +8,9 @@ datasource db {
 }
 
 model User {
-  id          String     @id @default(cuid())
-  username    String     @unique
-  email       String     @unique
+  id          String        @id @default(cuid())
+  username    String        @unique
+  email       String        @unique
   password    String? // Optional for OAuth users
   provider    String? // 'local', 'google', 'github'
   providerId  String? // OAuth provider user ID
@@ -20,34 +20,41 @@ model User {
   githubUrl   String?
   linkedinUrl String?
   websiteUrl  String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
   bookmarks   Bookmark[]
   comments    Comment[]
-  following   Follow[]   @relation("following")
-  followers   Follow[]   @relation("followers")
+  following   Follow[]      @relation("following")
+  followers   Follow[]      @relation("followers")
   projects    Project[]
   votes       ProjectVote[]
 
   @@index([provider, providerId])
+  @@index([username])
+  @@index([email])
+  @@index([createdAt(sort: Desc)])
 }
 
 model Project {
-  id           String     @id @default(cuid())
+  id           String        @id @default(cuid())
   title        String
   description  String
   thumbnailUrl String?
   githubUrl    String?
   demoUrl      String?
   techStack    String[]
-  viewCount    Int        @default(0)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  viewCount    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   authorId     String
   bookmarks    Bookmark[]
   comments     Comment[]
   votes        ProjectVote[]
-  author       User       @relation(fields: [authorId], references: [id])
+  author       User          @relation(fields: [authorId], references: [id])
+
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@index([title])
 }
 
 model Comment {
@@ -58,6 +65,9 @@ model Comment {
   projectId String
   author    User     @relation(fields: [authorId], references: [id])
   project   Project  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([authorId])
 }
 
 model Bookmark {
@@ -67,6 +77,10 @@ model Bookmark {
   projectId String
   project   Project  @relation(fields: [projectId], references: [id])
   user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 model Follow {
